@@ -1,6 +1,8 @@
 <!doctype html>
 <html lang="he" dir="rtl">
 <head>
+<link rel="stylesheet" href="memorizer/dist/katex.min.css">
+<script defer src="memorizer/dist/katex.min.js"></script>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>StudyCal — יומן לימודים</title>
 <style>
@@ -141,9 +143,20 @@ main{height:auto;flex:1;min-height:0}
   .exam-question-head{grid-template-columns:65px minmax(0,1fr) 28px;gap:7px}
   .exam-question-head .field:has(select){grid-column:1/3}
 }
+.question-parts-toggle{display:flex;align-items:center;gap:8px;font-size:13px}
+.question-parts-toggle input{margin:0;accent-color:#35664c}
+.question-parts[hidden]{display:none}
+.question-parts-list{display:grid;gap:8px;margin-bottom:8px}
+.question-part{display:grid;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.question-part .field{min-width:0}
+.question-part-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.question-part-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(110px,auto);gap:8px}
+.question-part textarea{min-height:56px}
+.exam-metadata-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.exam-metadata-fields .field{min-width:0}
 .exam-progress{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:5px 0;font-size:12px}
 .exam-status{border-radius:999px;background:#edf0f2;color:#394656;padding:3px 8px}
 .exam-status[data-status="partial"]{background:#fff0d2;color:#6b4c13}
+.exam-redo{background:#eee8f6;color:#60417e}
 .exam-status[data-status="solved"]{background:#e4f3e9;color:#235c37}
 
 .confidence-legend{display:flex;gap:10px;flex-wrap:wrap;padding:9px 15px;border-bottom:1px solid var(--line);color:var(--muted);font-size:10px;flex-shrink:0}.confidence-legend span{display:flex;gap:5px;align-items:center}.confidence-legend i{width:9px;height:9px;border-radius:2px}
@@ -197,6 +210,13 @@ main{height:auto;flex:1;min-height:0}
 .quick-view-drawer .assignment-copy strong{overflow-wrap:anywhere}
 .quick-view-drawer .assignment-copy small{color:var(--muted);overflow-wrap:anywhere}
 #pendingLessonsDrawer .pending-lesson-course{color:var(--ink);font-weight:700}
+#courseSummaryDialog{width:1050px}
+#courseSummaryBody{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;max-height:70dvh;overflow:hidden;align-items:start}
+#courseSummaryBody section{min-width:0;max-height:62dvh;overflow:auto;padding-inline-end:4px}
+@media(max-width:650px){#courseSummaryBody{grid-template-columns:1fr;overflow:auto}#courseSummaryBody section{max-height:none;overflow:visible}}
+#courseSummaryBody h3{font-size:15px;margin:0 0 10px}
+#courseSummaryBody .assignment-item{background:color-mix(in srgb,var(--course-color) 10%,white);border-inline-start:3px solid var(--course-color);margin-bottom:7px}
+#courseSummaryBody .assignment-countdown{background:var(--course-color);color:white}
 .quick-view-drawer .assignment-item{background:color-mix(in srgb,var(--course-color) 12%,white)}
 .quick-view-drawer .assignment-countdown{background:white}
 @media screen{
@@ -239,8 +259,56 @@ main{height:auto;flex:1;min-height:0}
 .calendar:has(.study-week-band)>.day{grid-row:2}
 .study-week-band{grid-row:1;padding:7px 10px;text-align:center;border:1px solid #cad9cc;border-radius:7px;background:#e8f0e9;color:#192b20;font-size:14px;font-weight:700}
 .study-week-band:nth-child(even){background:#dce9df}
-#openExamsToSolve{font-size:12px;white-space:nowrap}
+.exams-to-solve-stat button{font-family:inherit;font-size:12px;font-weight:500;line-height:1.5;white-space:normal}
+#formulaSheetDialog{width:550px}
+#formulaSheetRows{padding-inline-start:26px;margin:0 0 12px}
+#formulaSheetRows li{padding-inline-start:3px;margin-bottom:8px}
+.formula-sheet-row{display:flex;align-items:center;gap:7px}
+.formula-sheet-row input[type="text"]{flex:1;min-width:0;font:inherit;border:1px solid var(--line);border-radius:6px;padding:7px 9px}
+.formula-sheet-row input[type="checkbox"]{flex:none;width:16px;height:16px;accent-color:#35664c}
+.formula-sheet-row.is-done input[type="text"]{text-decoration:line-through;color:var(--muted)}
+.formula-sheet-row button{padding:4px 8px}
+#formulaSheetDialog .modal-body{max-height:65dvh;overflow:auto}
 #examsToSolveDialog{width:500px}
+#questionTagsDialog{width:700px}
+#questionTagsDialog .modal-body{max-height:68dvh;overflow:auto}
+.tag-choices{display:flex;flex-wrap:wrap;gap:6px}
+.tag-picker summary{cursor:pointer}
+.tag-choices{margin-top:6px}
+.selected-question-tag-group{margin-bottom:9px}
+.selected-question-tag-group>strong{display:block;font-size:11px;margin-bottom:4px;color:var(--muted)}
+.selected-question-tags{display:flex;flex-wrap:wrap;gap:5px}
+.selected-question-tag{font-size:12px;padding:2px 6px;border:1px solid var(--tag-color);border-radius:6px;background:var(--tag-tint);color:#17251e}
+.tag-picker>[data-open-question-tags]{font:inherit;font-size:12px;padding:5px 9px}
+#selectQuestionTagsDialog{width:640px}
+#selectQuestionTagsChoices{max-height:65dvh;overflow:auto}
+.tag-choices label{display:flex;gap:4px;align-items:center;font-size:12px;border:1px solid var(--tag-color,var(--line));border-radius:6px;padding:2px 6px;background:var(--tag-tint,#fff);color:#17251e}
+.tag-result{display:block;width:100%;text-align:start;margin:5px 0;white-space:normal}
+.tag-group{margin-block:14px}
+.tag-manager{margin-block:12px}
+.tag-manager textarea{width:100%;resize:vertical}
+.tag-manager-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.managed-tags{display:flex;flex-wrap:wrap;gap:5px;align-items:start}
+.managed-tag{display:flex;align-items:center;position:relative;border:1px solid var(--tag-color);border-radius:9px;background:var(--tag-tint);color:#17251e}
+.managed-tag-name{background:transparent;border:0;padding:3px 6px;font-size:12px;line-height:1.4;color:inherit;white-space:normal;text-align:start}
+.tag-menu{position:relative}
+.tag-menu summary{cursor:pointer;list-style:none;padding:2px 6px;font-size:16px;line-height:1.4}
+.tag-menu summary::-webkit-details-marker{display:none}
+.tag-menu[open] button{position:absolute;z-index:4;inset-inline-end:0;top:100%;min-width:115px;background:white;box-shadow:0 4px 15px #0002;white-space:nowrap}
+#poolTagDialog{width:430px}
+#tagCategoriesDialog{width:600px}
+#tagCategoriesDialog .modal-body{max-height:65dvh;overflow:auto}
+.category-editor-row{display:grid;grid-template-columns:minmax(0,1fr) 70px 32px;align-items:end;gap:10px;margin-bottom:12px}
+.category-editor-row .field{min-width:0;margin:0}
+.category-editor-row input[type="color"]{width:100%;height:38px;padding:3px}
+.category-editor-row>button{height:38px;padding:0;font-size:20px}
+.tag-topic-group{margin-block:10px;padding:10px;border-radius:8px;border-inline-start:4px solid var(--tag-color);background:var(--tag-tint)}
+.tag-topic-group h4{margin:0 0 7px}
+.tag-topic-group .tag-choices label{background:white;border-color:var(--tag-color);color:#17251e}
+.tag-topic-assignment{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(140px,1fr);align-items:center;gap:10px;margin-block:7px}
+@media(max-width:550px){.tag-topic-assignment{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.tag-topic-assignment select{grid-column:1/-1}}
+.tag-topic-assignment input{width:100%;min-width:0}
+.tag-group h3{padding:5px 9px;border-inline-start:4px solid var(--tag-color);border-radius:6px;background:var(--tag-tint)}
 #examsToSolveNames{resize:vertical;line-height:1.8}
 .prep-overview .stat{flex-wrap:wrap}
 
@@ -252,6 +320,17 @@ main{height:auto;flex:1;min-height:0}
 .prep-topic .resources{margin-top:7px;padding-top:6px}
 .prep-topic .resource a{font-size:12px}
 #prepTopicDialog{max-height:90dvh}
+#prepTopicViewDialog{width:680px}
+#prepTopicViewDialog .modal-body{max-height:68dvh;overflow:auto}
+.topic-view-numbers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0}
+.topic-view-numbers dt{font-size:12px;font-weight:600;color:var(--muted)}
+.topic-view-numbers dd{margin:5px 0 0;font-size:15px;text-align:right}
+.topic-notes-preview{white-space:pre-line;line-height:1.8;color:#17251e;overflow-wrap:anywhere}
+.topic-notes-preview:empty{display:none}
+.topic-notes-preview .math{direction:ltr;unicode-bidi:isolate;white-space:normal}
+.topic-notes-preview .statement-math-block{display:block;max-width:100%;overflow-x:auto;padding:8px 0}
+.topic-notes-preview .katex-display{margin:0.4em 0}
+.prep-topic[data-topic-details]{cursor:pointer}
 #prepTopicDialog form{max-height:88dvh;display:flex;flex-direction:column}
 #prepTopicDialog .modal-body{overflow-y:auto;min-height:0}
 #prepTopicDialog .modal-head,#prepTopicDialog .modal-footer{flex-shrink:0}
@@ -267,7 +346,7 @@ main{height:auto;flex:1;min-height:0}
 <div class="toolbar"><div class="week-nav"><h2 id="weekTitle"></h2><button class="arrow" id="previous" aria-label="השבוע הקודם">›</button><button class="arrow" id="next" aria-label="השבוע הבא">‹</button><div class="week-jump"><label class="hint" for="jump">מעבר לתאריך</label><input type="date" id="jump" aria-label="מעבר לתאריך"></div></div><div class="tools"><button type="button" id="manageHolidays">חופשות ומבחנים</button><button type="button" id="editSemester">עריכת תאריכי הסמסטר</button><button class="primary" id="addBlock">＋ הוספת אירוע</button></div></div>
 <div class="calendar-scroll"><div id="calendar" class="calendar"></div></div><div class="bottom"><div class="legend"><span>צבע המפגש מציין את הקורס · סוג המפגש מופיע בכותרת</span></div><span>כל השבועות נשמרים גם כשעוברים ביניהם.</span><span class="backup-mobile hidden"><button data-action="export">ייצוא</button><button data-action="import">ייבוא</button></span></div>
 </main>
-<main id="examPrepPage" class="hidden"><div class="intro"><div><h1>הכנה למבחנים</h1><p class="subtitle">מעקב אחר מבחנים ושאלות והזמן שנותר עד למבחן הבא.</p></div><label class="prep-course-label">קורס<select id="prepCourseSelect" aria-label="בחירת קורס למעקב הכנה"></select></label></div><div id="prepEmpty" class="storage-error hidden">כדי להתחיל, הוסיפי קורס דרך ״ניהול קורסי מבחנים״ שבצד. הרשימה הזו נפרדת מקורסי הסמסטר.</div><div class="overview prep-overview"><div class="stat"><div class="stat-icon">✓</div><div><strong id="solvedExamCount" aria-live="polite">0</strong><span>מבחנים שפתרתי</span></div></div><div class="stat"><div class="stat-icon">◷</div><div><strong id="examCountdown" aria-live="polite">—</strong><span id="examCountdownLabel">ימים עד המבחן</span></div><label class="exam-date-label">תאריך המבחן<input id="prepExamDate" type="date" aria-label="תאריך המבחן בקורס הנבחר"></label></div><div class="stat exams-to-solve-stat"><div class="stat-icon" aria-hidden="true">☷</div><button type="button" id="openExamsToSolve" aria-haspopup="dialog">מבחנים לפתרון</button></div></div><div class="prep-grid"><section id="solvedPanel" class="prep-panel" aria-labelledby="solvedPanelTitle"><div class="prep-panel-head"><div><h2 id="solvedPanelTitle">מאגר מבחנים</h2><p id="prepCourseName" class="hint"></p></div><button type="button" id="addSolvedExam" class="primary">＋ הוספת מבחן</button></div><div id="solvedExamList" class="solved-list" tabindex="0" role="region" aria-label="מאגר מבחנים"></div></section><section class="prep-panel" aria-labelledby="topicPanelTitle"><div class="prep-panel-head"><div><h2 id="topicPanelTitle">נושאים בקורס</h2><p class="hint" id="topicPanelCount">רשימת נושאים ורמת הביטחון שלך</p></div><button type="button" id="addPrepTopic" class="primary">＋ הוספת נושא</button></div><div id="prepTopicList" class="solved-list" tabindex="0" role="region" aria-label="רשימת נושאים בקורס"></div></section></div></main>
+<main id="examPrepPage" class="hidden"><div class="intro"><div><h1>הכנה למבחנים</h1><p class="subtitle">מעקב אחר מבחנים ושאלות והזמן שנותר עד למבחן הבא.</p></div><label class="prep-course-label">קורס<select id="prepCourseSelect" aria-label="בחירת קורס למעקב הכנה"></select></label></div><div id="prepEmpty" class="storage-error hidden">כדי להתחיל, הוסיפי קורס דרך ״ניהול קורסי מבחנים״ שבצד. הרשימה הזו נפרדת מקורסי הסמסטר.</div><div class="overview prep-overview"><div class="stat"><div class="stat-icon">✓</div><div><strong id="solvedExamCount" aria-live="polite">0</strong><span>מבחנים שפתרתי</span></div></div><div class="stat"><div class="stat-icon">◷</div><div><strong id="examCountdown" aria-live="polite">—</strong><span id="examCountdownLabel">ימים עד המבחן</span></div><label class="exam-date-label">תאריך המבחן<input id="prepExamDate" type="date" aria-label="תאריך המבחן בקורס הנבחר"></label></div><div class="stat exams-to-solve-stat"><div class="stat-icon" aria-hidden="true">☷</div><button type="button" id="openExamsToSolve" aria-haspopup="dialog">מבחנים לפתרון</button><button type="button" id="openQuestionTags" aria-haspopup="dialog">שאלות לפי תגיות</button><button type="button" id="openFormulaSheet" aria-haspopup="dialog">להוסיף לדף הנוסחאות</button></div></div><div class="prep-grid"><section id="solvedPanel" class="prep-panel" aria-labelledby="solvedPanelTitle"><div class="prep-panel-head"><div><h2 id="solvedPanelTitle">מאגר מבחנים</h2><p id="prepCourseName" class="hint"></p></div><button type="button" id="addSolvedExam" class="primary">＋ הוספת מבחן</button></div><div id="solvedExamList" class="solved-list" tabindex="0" role="region" aria-label="מאגר מבחנים"></div></section><section class="prep-panel" aria-labelledby="topicPanelTitle"><div class="prep-panel-head"><div><h2 id="topicPanelTitle">נושאים בקורס</h2><p class="hint" id="topicPanelCount">רשימת נושאים ורמת הביטחון שלך</p></div><button type="button" id="addPrepTopic" class="primary">＋ הוספת נושא</button></div><div id="prepTopicList" class="solved-list" tabindex="0" role="region" aria-label="רשימת נושאים בקורס"></div></section></div></main>
 <main id="assignmentsPage" class="hidden">
   <div class="intro"><div><h1>מטלות</h1><p class="subtitle">מטלות ומועדי הגשה לפי קורסי הסמסטר.</p></div><div class="assignment-controls"><label for="assignmentStatus">מצב מטלות</label><select id="assignmentStatus"><option value="all">הכול</option><option value="pending">פתוחות</option><option value="finished">הושלמו</option></select><button type="button" id="manageAssignmentCourses">הצגת קורסים</button></div></div>
   <p id="assignmentsEmpty" class="storage-error hidden">הוסיפי קורס דרך ״ניהול קורסים״ כדי להתחיל.</p>
@@ -275,13 +354,17 @@ main{height:auto;flex:1;min-height:0}
 </main></div>
 <dialog id="editor"><form id="blockForm"><div class="modal-head"><h2 id="modalTitle">הוספת אירוע לימוד</h2><button type="button" id="closeDialog" aria-label="סגירה">×</button></div><div class="modal-body"><div class="two"><label class="field">קורס<input id="course" dir="auto" required maxlength="100" placeholder="למשל: אלגברה לינארית" list="courseSuggestions"></label><label class="field">סוג<select id="kind"><option value="lecture">הרצאה</option><option value="recitation">תרגול</option><option value="lab">מעבדה</option><option value="all-day">אירוע יום שלם</option><option value="exam">מבחן</option></select></label></div><datalist id="courseSuggestions"></datalist><label class="field" id="eventNumberField">מספר מפגש <span class="hint">לא חובה</span><input type="number" id="eventNumber" min="1" max="9999" step="1" inputmode="numeric" dir="ltr" placeholder="למשל: 4"></label><label class="field">כותרת / נושא <span class="hint">אפשר להשאיר ריק — יוצג רק סוג האירוע והמספר, בלי כותרת נוספת</span><input id="topic" dir="auto" maxlength="200" placeholder="לא חובה, למשל: מרחבים וקטוריים"></label><div class="two"><label class="field">תאריך<input type="date" id="blockDate" required></label></div><div class="two" id="eventTimeFields"><label class="field">שעת התחלה <span class="hint">לא חובה</span><input type="time" id="blockTime"></label><label class="field">שעת סיום <span class="hint">לא חובה</span><input type="time" id="blockEndTime"></label></div><section class="repeat-panel" aria-label="אירוע מחזורי"><label class="complete"><input type="checkbox" id="repeatWeekly">אירוע מחזורי — חזרה בכל שבוע</label><div id="repeatOptions" class="repeat-options hidden"><label class="field">חזרה עד לתאריך <input type="date" id="repeatUntil"></label><label class="complete"><input type="checkbox" id="skipRepeatHolidays" checked>דילוג על ימים ללא לימודים וללא מבחנים</label><label class="complete"><input type="checkbox" id="copyRepeatMaterials">העתקת ההערות והקישורים גם לחזרות החדשות</label><p class="hint">המספר עולה ב־1 בכל אירוע שנוצר. ללא מספר התחלתי, הסדרה מתחילה ב־1. לכל חזרה סימון השלמה נפרד.</p><p class="hint" id="repeatPreview" aria-live="polite"></p></div><div id="repeatExisting" class="repeat-existing hidden"><p class="hint" id="repeatExistingHint"></p><p class="hint">השינויים כאן חלים על האירוע הזה בלבד. כל חזרה ניתנת לעריכה ולהשלמה בנפרד.</p><button type="button" id="stopRepeats">ביטול החזרות הבאות</button></div></section><label class="field">הערות<textarea id="notes" dir="auto" rows="3" maxlength="5000" placeholder="רעיונות מרכזיים, תרגילים או תזכורת להמשך…"></textarea></label><div><p style="font-size:12px;font-weight:600">חומרי לימוד</p><p class="hint">אפשר להוסיף קישורים להקלטות, מצגות ואתרים, או נתיב מלא לקובץ או לתיקייה במחשב.</p><div id="resourceRows"></div><button type="button" id="addResource" style="margin-top:9px;font-size:12px">＋ הוספת חומר לימוד</button><p class="hint" style="margin-top:9px">לקבצים מקומיים, יש להדביק נתיב מלא כגון <bdi dir="ltr">C:\Study\lecture.pdf</bdi>. אם הדפדפן חוסם את הפתיחה, אפשר להעתיק את הנתיב ולהדביק בסייר הקבצים.</p></div><label id="eventCompletionField" class="complete" style="font-size:12px;margin:0"><input type="checkbox" id="reviewed">הייתי/השלמתי</label><p id="formError" role="alert" style="color:#ad3535;font-size:12px"></p></div><div class="modal-footer"><button type="button" id="deleteBlock" class="danger hidden">מחיקת מפגש</button><button type="button" id="cancelDialog">ביטול</button><button class="primary" type="submit">שמירת מפגש</button></div></form></dialog>
 <dialog id="materialsDialog" aria-labelledby="materialsTitle"><form id="materialsForm"><div class="modal-head"><div class="materials-heading"><h2 id="materialsTitle">הערות וחומרי לימוד</h2><p id="materialsEvent"></p></div><button type="button" id="closeMaterials" aria-label="סגירה">×</button></div><div class="modal-body"><label class="field">הערות<textarea id="materialNotes" dir="auto" rows="6" maxlength="5000" placeholder="הוסיפי הערות לאירוע…"></textarea></label><section aria-label="חומרי לימוד"><p style="font-size:12px;font-weight:600;margin-bottom:8px">חומרי לימוד</p><div id="materialLinks"></div><details id="materialEditing" class="material-edit"><summary>הוספה ועריכה של קישורים</summary><div id="materialRows"></div><button type="button" id="addMaterial" style="margin-top:9px;font-size:12px">＋ הוספת חומר לימוד</button><p class="hint" style="margin-top:8px">אפשר להזין כתובת אתר או נתיב מקומי מלא. אם קובץ מקומי לא נפתח, אפשר להעתיק את הנתיב לסייר הקבצים.</p></details></section><p id="materialsError" role="alert" style="color:#ad3535;font-size:12px"></p></div><div class="modal-footer"><button type="button" id="cancelMaterials">ביטול</button><button type="submit" class="primary">שמירת הערות וחומרים</button></div></form></dialog>
-<dialog id="solvedExamDialog" aria-labelledby="solvedExamTitle"><form id="solvedExamForm"><div class="modal-head"><div class="materials-heading"><h2 id="solvedExamTitle">הוספת מבחן</h2><p id="solvedExamCourse"></p></div><button type="button" id="closeSolvedExam" aria-label="סגירה">×</button></div><div class="modal-body"><label class="field">שם / פרטי המבחן<input id="solvedExamName" dir="auto" maxlength="200" required placeholder="למשל: מבחן 2024 — מועד א׳"></label><label class="field">סטטוס המבחן<select id="examStatus"></select></label><label class="field">תאריך הפתרון <span class="hint">לא חובה</span><input id="solvedExamDate" type="date"></label><label class="field">הערות <span class="hint">לא חובה</span><textarea id="solvedExamNotes" dir="auto" rows="4" maxlength="5000" placeholder="מה הלך טוב, ועל מה כדאי לחזור…"></textarea></label><p id="solvedExamError" role="alert" style="color:#ad3535;font-size:12px"></p></div><div class="modal-footer"><button type="button" id="cancelSolvedExam">ביטול</button><button type="submit" class="primary">שמירת מבחן</button></div></form></dialog>
+<dialog id="solvedExamDialog" aria-labelledby="solvedExamTitle"><form id="solvedExamForm"><div class="modal-head"><div class="materials-heading"><h2 id="solvedExamTitle">הוספת מבחן</h2><p id="solvedExamCourse"></p></div><button type="button" id="closeSolvedExam" aria-label="סגירה">×</button></div><div class="modal-body"><div class="exam-metadata-fields"><label class="field">שנה<input id="examYear" type="number" min="1000" max="9999" step="1" dir="ltr"></label><label class="field">סמסטר<select id="examSemester"><option value="">בחירה</option><option value="winter">חורף</option><option value="spring">אביב</option></select></label><label class="field">מועד<select id="examTerm"><option value="">בחירה</option><option value="A">א׳</option><option value="B">ב׳</option></select></label></div><label class="field">כותרת קיימת / מותאמת<input id="solvedExamName" dir="auto" maxlength="200" placeholder="למשל: מבחן 2024 — מועד א׳"></label><label class="field">סטטוס המבחן<select id="examStatus"></select></label><label class="question-parts-toggle"><input type="checkbox" id="examSolveAgain"> לפתור שוב</label><label class="field">תאריך הפתרון <span class="hint">לא חובה</span><input id="solvedExamDate" type="date"></label><label class="field">הערות <span class="hint">לא חובה</span><textarea id="solvedExamNotes" dir="auto" rows="4" maxlength="5000" placeholder="מה הלך טוב, ועל מה כדאי לחזור…"></textarea></label><p id="solvedExamError" role="alert" style="color:#ad3535;font-size:12px"></p></div><div class="modal-footer"><button type="button" id="cancelSolvedExam">ביטול</button><button type="submit" class="primary">שמירת מבחן</button></div></form></dialog>
 <dialog id="examDetailsDialog" aria-labelledby="examDetailsTitle"><form id="examDetailsForm"><div class="modal-head"><div class="materials-heading"><h2 id="examDetailsTitle">פירוט שאלות במבחן</h2><p id="examDetailsCourse"></p></div><button type="button" id="closeExamDetails" aria-label="סגירה">×</button></div><div class="modal-body"><p class="hint">לכל שאלה אפשר לשמור סטטוס, נושא והערות חשובות. המידע נשמר בנפרד למבחן הזה.</p><div id="examQuestionRows"></div><button type="button" id="addExamQuestion">＋ הוספת שאלה</button><p id="examDetailsError" role="alert" style="color:#ad3535;font-size:12px"></p></div><div class="modal-footer"><button type="button" id="cancelExamDetails">ביטול</button><button type="submit" class="primary">שמירת פירוט המבחן</button></div></form></dialog>
-<dialog id="prepTopicDialog" aria-labelledby="prepTopicTitle"><form id="prepTopicForm"><div class="modal-head"><div class="materials-heading"><h2 id="prepTopicTitle">הוספת נושא</h2><p id="prepTopicCourse"></p></div><button type="button" id="closePrepTopic" aria-label="סגירה">×</button></div><div class="modal-body"><label class="field">נושא / תחום<input id="prepTopicName" dir="auto" maxlength="200" required placeholder="למשל: מרחבים וקטוריים"></label><div class="two"><label class="field">מספרי הרצאות <span class="hint">לא חובה · אפשר כמה מספרים, מופרדים בפסיק</span><input id="prepTopicLectures" dir="ltr" maxlength="1000" placeholder="1, 3, 4"></label><label class="field">מספרי תרגולים <span class="hint">לא חובה · אפשר כמה מספרים, מופרדים בפסיק</span><input id="prepTopicTutorials" dir="ltr" maxlength="1000" placeholder="2, 3"></label></div><label class="field">רמת הביטחון שלי בנושא<select id="prepTopicConfidence"><option value="unrated">אפור — טרם הוערך</option><option value="low">אדום — נמוך</option><option value="medium">צהוב — בינוני</option><option value="high">ירוק — גבוה</option></select></label><p class="hint">אפשר לשנות את רמת הביטחון גם בלחיצה על ריבוע הצבע ברשימה.</p><section aria-label="חומרי לימוד לנושא"><p style="font-size:12px;font-weight:600">הרצאות ותרגולים רלוונטיים</p><p class="hint">אפשר להוסיף כמה קישורים או נתיבים מקומיים, עם שם לכל חומר.</p><div id="topicResourceRows"></div><button type="button" id="addTopicResource" style="margin-top:9px;font-size:12px">＋ הוספת קישור או נתיב</button><p class="hint" style="margin-top:8px">אם הדפדפן חוסם פתיחת קובץ מקומי, אפשר להעתיק את הנתיב ולהדביק בסייר הקבצים.</p></section><p id="prepTopicError" role="alert" style="color:#ad3535;font-size:12px"></p></div><div class="modal-footer"><button type="button" id="cancelPrepTopic">ביטול</button><button type="submit" class="primary">שמירת נושא</button></div></form></dialog>
+<dialog id="prepTopicDialog" aria-labelledby="prepTopicTitle"><form id="prepTopicForm"><div class="modal-head"><div class="materials-heading"><h2 id="prepTopicTitle">הוספת נושא</h2><p id="prepTopicCourse"></p></div><button type="button" id="closePrepTopic" aria-label="סגירה">×</button></div><div class="modal-body"><label class="field">נושא / תחום<input id="prepTopicName" dir="auto" maxlength="200" required placeholder="למשל: מרחבים וקטוריים"></label><div class="two"><label class="field">מספרי הרצאות <span class="hint">לא חובה · אפשר כמה מספרים, מופרדים בפסיק</span><input id="prepTopicLectures" dir="ltr" maxlength="1000" placeholder="1, 3, 4"></label><label class="field">מספרי תרגולים <span class="hint">לא חובה · אפשר כמה מספרים, מופרדים בפסיק</span><input id="prepTopicTutorials" dir="ltr" maxlength="1000" placeholder="2, 3"></label></div><label class="field">רמת הביטחון שלי בנושא<select id="prepTopicConfidence"><option value="unrated">אפור — טרם הוערך</option><option value="low">אדום — נמוך</option><option value="medium">צהוב — בינוני</option><option value="high">ירוק — גבוה</option></select></label><p class="hint">אפשר לשנות את רמת הביטחון גם בלחיצה על ריבוע הצבע ברשימה.</p><section aria-label="חומרי לימוד לנושא"><p style="font-size:12px;font-weight:600">הרצאות ותרגולים רלוונטיים</p><p class="hint">אפשר להוסיף כמה קישורים או נתיבים מקומיים, עם שם לכל חומר.</p><div id="topicResourceRows"></div><button type="button" id="addTopicResource" style="margin-top:9px;font-size:12px">＋ הוספת קישור או נתיב</button><p class="hint" style="margin-top:8px">אם הדפדפן חוסם פתיחת קובץ מקומי, אפשר להעתיק את הנתיב ולהדביק בסייר הקבצים.</p></section><label class="field">הערות ונקודות לחזרה<textarea id="prepTopicNotes" dir="auto" rows="5" maxlength="20000" placeholder="נוסחאות, דגשים ושאלות לחזרה…"></textarea><span class="hint">LaTeX בתוך $...$ או נוסחה בשורה נפרדת בתוך $$...$$.</span></label><p id="prepTopicError" role="alert" style="color:#ad3535;font-size:12px"></p></div><div class="modal-footer"><button type="button" id="cancelPrepTopic">ביטול</button><button type="submit" class="primary">שמירת נושא</button></div></form></dialog>
 <dialog class="quick-view-drawer" id="pendingAssignmentsDrawer" aria-labelledby="pendingAssignmentsTitle">
   <div class="modal-head"><h2 id="pendingAssignmentsTitle">מטלות פתוחות</h2><button type="button" id="closePendingAssignments" aria-label="סגירה">×</button></div>
   <div id="pendingAssignmentsList" class="solved-list" tabindex="0" role="region" aria-label="רשימת מטלות פתוחות"></div>
   <div class="modal-footer"><button type="button" id="goToAssignments">לכל המטלות</button></div>
+</dialog>
+<dialog id="courseSummaryDialog" aria-labelledby="courseSummaryTitle">
+  <div class="modal-head"><h2 id="courseSummaryTitle" dir="auto"></h2><button type="button" id="closeCourseSummary" aria-label="סגירה">×</button></div>
+  <div class="modal-body" id="courseSummaryBody"></div>
 </dialog>
 <dialog class="quick-view-drawer" id="pendingLessonsDrawer" aria-labelledby="pendingLessonsTitle">
   <div class="modal-head"><h2 id="pendingLessonsTitle">הרצאות ותרגולים להשלמה</h2><button type="button" id="closePendingLessons" aria-label="סגירה">×</button></div>
@@ -314,6 +397,50 @@ main{height:auto;flex:1;min-height:0}
   <div class="modal-footer"><button type="button" class="danger hidden" id="deleteAssignment">מחיקה</button><button type="button" id="cancelAssignment">ביטול</button><button type="submit" class="primary">שמירה</button></div>
 </form>
 </dialog>
+<dialog id="questionTagsDialog" aria-labelledby="questionTagsTitle">
+  <div class="modal-head"><div class="materials-heading"><h2 id="questionTagsTitle">שאלות לפי תגיות</h2><p id="questionTagsCourse"></p></div><button type="button" id="closeQuestionTags" aria-label="סגירה">×</button></div>
+  <div class="modal-body">
+    <label class="field">סינון לפי תגית<select id="questionTagFilter"></select></label>
+    <details class="tag-manager"><summary>ניהול מאגר תגיות</summary>
+      <div class="tag-manager-actions"><button type="button" id="addPoolTag">＋ הוספת תגית חדשה</button><button type="button" id="editTagCategories">עריכת קטגוריות</button></div>
+      <div id="managedTags" class="managed-tags"></div>
+    </details>
+    <div id="taggedQuestions"></div>
+  </div>
+</dialog>
+<dialog id="selectQuestionTagsDialog" aria-labelledby="selectQuestionTagsTitle">
+  <div class="modal-head"><h2 id="selectQuestionTagsTitle">הוספת תגיות</h2><button type="button" id="closeSelectQuestionTags" aria-label="סגירה">×</button></div>
+  <div class="modal-body" id="selectQuestionTagsChoices"></div>
+  <div class="modal-footer"><button type="button" id="cancelSelectQuestionTags">ביטול</button><button type="button" class="primary" id="applyQuestionTags">אישור תגיות</button></div>
+</dialog>
+<dialog id="poolTagDialog" aria-labelledby="poolTagTitle"><form id="poolTagForm">
+  <div class="modal-head"><h2 id="poolTagTitle">הוספת תגית חדשה</h2><button type="button" id="closePoolTag" aria-label="סגירה">×</button></div>
+  <div class="modal-body">
+    <label class="field">שם התגית<input id="poolTagName" dir="auto" maxlength="80" required></label>
+    <label class="field">סוג תגית<select id="poolTagType"></select></label>
+    <label class="field">קטגוריה / נושא<select id="poolTagCategory"></select></label>
+    <p id="poolTagError" role="alert"></p><button type="button" id="deletePoolTag">מחיקת תגית</button>
+  </div><div class="modal-footer"><button type="submit" class="primary">שמירת תגית</button></div>
+</form></dialog>
+<dialog id="tagCategoriesDialog" aria-labelledby="tagCategoriesTitle"><form id="tagCategoriesForm">
+  <div class="modal-head"><h2 id="tagCategoriesTitle">עריכת קטגוריות</h2><button type="button" id="closeTagCategories" aria-label="סגירה">×</button></div>
+  <div class="modal-body"><div id="tagCategoryRows"></div><button type="button" id="addTagCategory">＋ הוספת קטגוריה</button><p id="tagCategoriesError" role="alert"></p></div>
+  <div class="modal-footer"><button type="submit" class="primary">שמירת קטגוריות</button></div>
+</form></dialog>
+<dialog id="prepTopicViewDialog" aria-labelledby="prepTopicViewTitle">
+  <div class="modal-head"><div class="materials-heading"><h2 id="prepTopicViewTitle" dir="auto"></h2><p id="prepTopicViewCourse"></p></div><button type="button" id="closePrepTopicView" aria-label="סגירה">×</button></div>
+  <div class="modal-body">
+    <dl class="topic-view-numbers"><div><dt>הרצאות</dt><dd id="prepTopicViewLectures" dir="ltr"></dd></div><div><dt>תרגולים</dt><dd id="prepTopicViewTutorials" dir="ltr"></dd></div></dl>
+    <section aria-label="חומרי לימוד"><h3>חומרי לימוד</h3><div id="prepTopicViewResources"></div></section>
+    <section aria-label="הערות ונקודות לחזרה"><h3>הערות ונקודות לחזרה</h3><div id="prepTopicViewNotes" class="topic-notes-preview" dir="auto"></div></section>
+  </div>
+  <div class="modal-footer"><button type="button" id="editPrepTopicView" class="primary">עריכה / הוספה</button></div>
+</dialog>
+<dialog id="formulaSheetDialog" aria-labelledby="formulaSheetTitle"><form id="formulaSheetForm">
+  <div class="modal-head"><div class="materials-heading"><h2 id="formulaSheetTitle">להוסיף לדף הנוסחאות</h2><p id="formulaSheetCourse"></p></div><button type="button" id="closeFormulaSheet" aria-label="סגירה">×</button></div>
+  <div class="modal-body"><ol id="formulaSheetRows"></ol><button type="button" id="addFormulaSheetTopic">＋ הוספת נושא</button><p id="formulaSheetError" role="alert"></p></div>
+  <div class="modal-footer"><button type="button" id="cancelFormulaSheet">ביטול</button><button type="submit" class="primary">שמירת רשימה</button></div>
+</form></dialog>
 <dialog id="examsToSolveDialog" aria-labelledby="examsToSolveTitle">
   <form id="examsToSolveForm">
     <div class="modal-head"><div class="materials-heading"><h2 id="examsToSolveTitle">מבחנים לפתרון</h2><p id="examsToSolveCourse"></p></div><button type="button" id="closeExamsToSolve" aria-label="סגירה">×</button></div>
@@ -358,7 +485,61 @@ function examStatusOptions(selected) {
     `<option value="${value}" ${value===selected?'selected':''}>${label}</option>`
   ).join('');
 }
-function validExamQuestions(questions){return questions===undefined||(Array.isArray(questions)&&questions.length<=500&&new Set(questions.map(q=>q?.id)).size===questions.length&&new Set(questions.map(q=>q?.number)).size===questions.length&&questions.every(q=>q&&typeof q.id==='string'&&q.id.length>0&&Number.isInteger(q.number)&&q.number>=1&&q.number<=9999&&typeof q.topic==='string'&&q.topic.length<=200&&typeof q.notes==='string'&&q.notes.length<=5000&&(q.status===undefined||validExamStatus(q.status))))}
+const TAG_CATEGORIES = {theory:'נושאים תאורטיים',tool:'כלים מעשיים',settings:'נתוני השאלה'};
+function tagCategory(panel, tag) {
+  return (panel.tagTopics || []).find(entry => entry.tag === tag)?.category || 'theory';
+}
+function validTagTopics(topics) {
+  return topics === undefined || (Array.isArray(topics) && topics.length <= 200 &&
+    new Set(topics.map(topic => topic?.tag)).size === topics.length &&
+    topics.every(topic => topic && typeof topic.tag === 'string' && topic.tag.trim() && topic.tag.length <= 80 &&
+      typeof topic.topic === 'string' && topic.topic.length <= 100 &&
+      (topic.category === undefined || (typeof topic.category === 'string' && Object.hasOwn(TAG_CATEGORIES,topic.category)))));
+}
+function tagTopicGroups(panel, category = null) {
+  const groups = new Map();
+  for (const tag of panel.questionTags || []) {
+    if (category && tagCategory(panel,tag) !== category) continue;
+    const topic = (panel.tagTopics || []).find(entry => entry.tag === tag)?.topic || 'ללא נושא';
+    if (!groups.has(topic)) groups.set(topic, []);
+    groups.get(topic).push(tag);
+  }
+  return groups;
+}
+function validTagTopicColors(colors) {
+  return colors === undefined || (Array.isArray(colors) && colors.length <= 201 &&
+    new Set(colors.map(entry => entry?.topic)).size === colors.length &&
+    colors.every(entry => entry && typeof entry.topic === 'string' && entry.topic.length <= 100 &&
+      typeof entry.color === 'string' && /^#[0-9a-f]{6}$/i.test(entry.color)));
+}
+function tagTopicStyle(topic, panel = prepPanel(examDetailsCourse)) {
+  const custom = (panel.tagTopicColors || []).find(entry => entry.topic === topic)?.color;
+  if (custom) return `--tag-color:${custom};--tag-tint:${custom}18`;
+  let hash = 0;
+  for (const letter of topic) hash = (hash * 31 + letter.charCodeAt(0)) >>> 0;
+  const hue = hash % 360;
+  return topic === 'ללא נושא' ? '--tag-color:#7e8781;--tag-tint:#f2f4f2' :
+    `--tag-color:hsl(${hue} 32% 48%);--tag-tint:hsl(${hue} 45% 95%)`;
+}
+function validQuestionTags(tags) {
+  return tags === undefined || (Array.isArray(tags) && tags.length <= 200 &&
+    tags.every(tag => typeof tag === 'string' && tag.trim() === tag && tag.length > 0 && tag.length <= 80) &&
+    new Set(tags).size === tags.length);
+}
+function validQuestionParts(question) {
+  const { multipart, parts } = question;
+  if (multipart !== undefined && typeof multipart !== 'boolean') return false;
+  if (parts === undefined) return !multipart;
+  return Array.isArray(parts) && parts.length <= 50 && (!multipart || parts.length >= 2) &&
+    parts.every(part => part && typeof part.topic === 'string' && part.topic.length <= 200 &&
+      typeof part.notes === 'string' && part.notes.length <= 5000 && validExamStatus(part.status) && validQuestionTags(part.tags));
+}
+function questionStatus(question) {
+  if (!question.multipart) return question.status ?? 'pending';
+  if (question.parts.every(part => part.status === 'solved')) return 'solved';
+  return question.parts.some(part => part.status !== 'pending') ? 'partial' : 'pending';
+}
+function validExamQuestions(questions){return questions===undefined||(Array.isArray(questions)&&questions.length<=500&&new Set(questions.map(q=>q?.id)).size===questions.length&&new Set(questions.map(q=>q?.number)).size===questions.length&&questions.every(q=>q&&typeof q.id==='string'&&q.id.length>0&&Number.isInteger(q.number)&&q.number>=1&&q.number<=9999&&typeof q.topic==='string'&&q.topic.length<=200&&typeof q.notes==='string'&&q.notes.length<=5000&&(q.status===undefined||validExamStatus(q.status))&&validQuestionParts(q)&&validQuestionTags(q.tags)))}
 function validTopicNumbers(numbers){return Array.isArray(numbers)&&numbers.length<=200&&new Set(numbers).size===numbers.length&&numbers.every(n=>Number.isInteger(n)&&n>=1&&n<=9999)}
 function validTopicResources(resources) {
   return resources === undefined || (Array.isArray(resources) && resources.length <= 100
@@ -366,12 +547,43 @@ function validTopicResources(resources) {
       && resource.label.length <= 200 && typeof resource.url === 'string'
       && resource.url.length <= 4000 && resourceTarget(resource.url)));
 }
-function validPrepTopics(topics){return topics===undefined||(Array.isArray(topics)&&topics.length<=10000&&new Set(topics.map(t=>t?.id)).size===topics.length&&topics.every(t=>t&&validTopicResources(t.resources)&&typeof t.id==='string'&&t.id.length>0&&typeof t.title==='string'&&t.title.trim()&&t.title.length<=200&&validTopicNumbers(t.lectures)&&validTopicNumbers(t.tutorials)&&['unrated','low','medium','high'].includes(t.confidence)))}
+function validPrepTopics(topics){return topics===undefined||(Array.isArray(topics)&&topics.length<=10000&&new Set(topics.map(t=>t?.id)).size===topics.length&&topics.every(t=>t&&(t.notes===undefined||(typeof t.notes==='string'&&t.notes.length<=20000))&&validTopicResources(t.resources)&&typeof t.id==='string'&&t.id.length>0&&typeof t.title==='string'&&t.title.trim()&&t.title.length<=200&&validTopicNumbers(t.lectures)&&validTopicNumbers(t.tutorials)&&['unrated','low','medium','high'].includes(t.confidence)))}
 function validExamsToSolve(exams) {
   return exams === undefined || (Array.isArray(exams) && exams.length <= 1000
     && exams.every(name => typeof name === 'string' && name.trim() && name.length <= 200));
 }
-function validExamPrep(panels){return panels===undefined||(Array.isArray(panels)&&panels.length<=2000&&new Set(panels.map(p=>p?.course)).size===panels.length&&panels.every(p=>p&&validExamsToSolve(p.examsToSolve)&&validPrepTopics(p.topics)&&typeof p.course==='string'&&p.course.trim()&&p.course.length<=100&&typeof p.examDate==='string'&&(!p.examDate||validDate(p.examDate))&&Array.isArray(p.solved)&&p.solved.length<=10000&&new Set(p.solved.map(e=>e?.id)).size===p.solved.length&&p.solved.every(e=>e&&(e.status===undefined||validExamStatus(e.status))&&validExamQuestions(e.questions)&&typeof e.id==='string'&&typeof e.title==='string'&&e.title.trim()&&e.title.length<=200&&typeof e.solvedDate==='string'&&(!e.solvedDate||validDate(e.solvedDate))&&typeof e.notes==='string'&&e.notes.length<=5000)))}
+function validFormulaSheetTopics(topics) {
+  return topics === undefined || (Array.isArray(topics) && topics.length <= 1000 && topics.every(item =>
+    typeof item === 'string' ? item.trim() && item.length <= 200 :
+    item && typeof item.text === 'string' && item.text.trim() && item.text.length <= 200 && typeof item.done === 'boolean'
+  ));
+}
+const EXAM_SEMESTERS = {winter:'חורף',spring:'אביב'};
+function validExamChronology(exam) {
+  if (exam.year === undefined && exam.semester === undefined && exam.term === undefined) return true;
+  return Number.isInteger(exam.year) && exam.year >= 1000 && exam.year <= 9999 &&
+    ['winter','spring'].includes(exam.semester) && ['A','B'].includes(exam.term);
+}
+function examChronology(exam) {
+  const title = exam.title || '';
+  return {
+    year: exam.year ?? Number(title.match(/\b(?:19|20|21)\d{2}\b/)?.[0] || 0),
+    semester: exam.semester || (title.includes('חורף') ? 'winter' : title.includes('אביב') ? 'spring' : ''),
+    term: exam.term || (title.match(/מועד\s*א/) ? 'A' : title.match(/מועד\s*ב/) ? 'B' : '')
+  };
+}
+function chronologicalExams(a,b) {
+  const left = examChronology(a), right = examChronology(b);
+  const rank = value => value === 'winter' || value === 'A' ? 0 : value === 'spring' || value === 'B' ? 1 : 2;
+  return (left.year || Infinity) - (right.year || Infinity) || rank(left.semester) - rank(right.semester) ||
+    rank(left.term) - rank(right.term) || a.title.localeCompare(b.title,'he');
+}
+function formattedExamTitle(exam) {
+  const info = examChronology(exam);
+  if (!info.year || !info.semester || !info.term) return exam.title || '';
+  return `${EXAM_SEMESTERS[info.semester]} ${info.year} – מועד ${info.term === 'A' ? 'א׳' : 'ב׳'}`;
+}
+function validExamPrep(panels){return panels===undefined||(Array.isArray(panels)&&panels.length<=2000&&new Set(panels.map(p=>p?.course)).size===panels.length&&panels.every(p=>p&&validFormulaSheetTopics(p.formulaSheetTopics)&&validTagTopicColors(p.tagTopicColors)&&validTagTopics(p.tagTopics)&&validQuestionTags(p.questionTags)&&validExamsToSolve(p.examsToSolve)&&validPrepTopics(p.topics)&&typeof p.course==='string'&&p.course.trim()&&p.course.length<=100&&typeof p.examDate==='string'&&(!p.examDate||validDate(p.examDate))&&Array.isArray(p.solved)&&p.solved.length<=10000&&new Set(p.solved.map(e=>e?.id)).size===p.solved.length&&p.solved.every(e=>e&&(e.solveAgain===undefined||typeof e.solveAgain==='boolean')&&validExamChronology(e)&&(e.status===undefined||validExamStatus(e.status))&&validExamQuestions(e.questions)&&typeof e.id==='string'&&typeof e.title==='string'&&e.title.trim()&&e.title.length<=200&&typeof e.solvedDate==='string'&&(!e.solvedDate||validDate(e.solvedDate))&&typeof e.notes==='string'&&e.notes.length<=5000)))}
 function validBackup(d){return d&&d.version===1&&validAssignments(d.assignments)&&(d.hiddenAssignmentCourses===undefined||(Array.isArray(d.hiddenAssignmentCourses)&&d.hiddenAssignmentCourses.every(c=>typeof c==='string'&&c.trim()&&c.length<=100)))&&(d.examCourses===undefined||(Array.isArray(d.examCourses)&&d.examCourses.length<=2000&&d.examCourses.every(c=>typeof c==='string'&&c.trim()&&c.length<=100)&&new Set(d.examCourses).size===d.examCourses.length))&&validExamPrep(d.examPrep)&&(d.noExams===undefined||(Array.isArray(d.noExams)&&d.noExams.length<=2000&&d.noExams.every(e=>e&&validDate(e.date)&&typeof e.from==='string'&&(!e.from||/^([01]\d|2[0-3]):[0-5]\d$/.test(e.from)))&&new Set(d.noExams.map(e=>e.date)).size===d.noExams.length))&&(d.courseColors===undefined||(Array.isArray(d.courseColors)&&d.courseColors.length<=50000&&d.courseColors.every(c=>c&&typeof c.course==='string'&&c.course.trim()&&c.course.length<=100&&typeof c.color==='string'&&/^#[0-9a-f]{6}$/i.test(c.color))&&new Set(d.courseColors.map(c=>c.course)).size===d.courseColors.length))&&(d.holidays===undefined||(Array.isArray(d.holidays)&&d.holidays.length<=2000&&d.holidays.every(validDate)&&new Set(d.holidays).size===d.holidays.length))&&(d.courses===undefined||(Array.isArray(d.courses)&&d.courses.length<=2000&&d.courses.every(c=>typeof c==='string'&&c.trim()&&c.length<=100)&&new Set(d.courses).size===d.courses.length))&&(!d.semester||(validDate(d.semester.start)&&validDate(d.semester.end)&&d.semester.start<=d.semester.end))&&[0,1].includes(d.weekStart)&&Array.isArray(d.blocks)&&d.blocks.length<=20000&&new Set(d.blocks.map(b=>b?.id)).size===d.blocks.length&&d.blocks.every(b=>b&&typeof b.id==='string'&&(b.recurrence===undefined||(b.recurrence&&typeof b.recurrence.id==='string'&&b.recurrence.id.length>0&&b.recurrence.id.length<=200&&validDate(b.recurrence.until)&&typeof b.recurrence.skipHolidays==='boolean'))&&(b.number===undefined||b.number===null||(Number.isInteger(b.number)&&b.number>=1&&b.number<=9999))&&['lecture','recitation','lab','all-day','exam'].includes(b.kind)&&validDate(b.date)&&typeof b.course==='string'&&(isUntimedEvent(b.kind)||b.course.trim())&&b.course.length<=100&&typeof b.title==='string'&&b.title.length<=200&&typeof b.notes==='string'&&b.notes.length<=5000&&typeof b.time==='string'&&(!b.time||/^([01]\d|2[0-3]):[0-5]\d$/.test(b.time))&&(b.endTime===undefined||(typeof b.endTime==='string'&&((!b.time&&!b.endTime)||(/^([01]\d|2[0-3]):[0-5]\d$/.test(b.endTime)&&!!b.time&&b.endTime>b.time))))&&typeof b.reviewed==='boolean'&&Array.isArray(b.resources)&&b.resources.length<=100&&b.resources.every(r=>r&&typeof r.label==='string'&&r.label.length<=200&&typeof r.url==='string'&&r.url.length<=4000&&resourceTarget(r.url)))}
 try{const saved=localStorage.getItem(KEY);if(saved){const parsed=JSON.parse(saved);if(!validBackup(parsed))throw Error('נתוני היומן שנשמרו אינם תקינים');data=parsed}}catch(e){$('storageWarning').textContent='לא ניתן לקרוא את הנתונים שנשמרו. מומלץ לייצא גיבוי לפני הסגירה. '+e.message;$('storageWarning').classList.remove('hidden')}
 function generatedColor(n){const h=(n*137.508)%360,s=.48,l=.43,a=s*Math.min(l,1-l);const f=x=>{const k=(x+h/30)%12;return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,'0')};return '#'+f(0)+f(8)+f(4)}
@@ -566,10 +778,15 @@ function countdownFor(examDate,today=new Date()){return examDate?dayNumber(date(
 function examProgress(exam) {
   const status = exam.status ?? 'solved';
   const questions = exam.questions || [];
-  const solved = questions.filter(question => question.status === 'solved').length;
-  return `<div class="exam-progress"><span class="exam-status" data-status="${status}">${EXAM_STATUS_LABELS[status]}</span>${questions.length ? `<span>${solved} מתוך ${questions.length} שאלות נפתרו</span>` : ''}</div>`;
+  const solved = questions.reduce((total, question) => {
+    if (!question.multipart) return total + (questionStatus(question) === 'solved' ? 1 : 0);
+    const solvedParts = question.parts.filter(part => part.status === 'solved').length;
+    return total + solvedParts / question.parts.length;
+  }, 0);
+  const solvedLabel = solved.toLocaleString('he-IL', { maximumFractionDigits: 2 });
+  return `<div class="exam-progress"><span class="exam-status" data-status="${status}">${EXAM_STATUS_LABELS[status]}</span>${exam.solveAgain ? '<span class="exam-status exam-redo">↻ לפתור שוב</span>' : ''}${questions.length ? `<span>${solvedLabel} מתוך ${questions.length} שאלות נפתרו</span>` : ''}</div>`;
 }
-function renderExamPrep(){closeEntryMenu();const courses=prepCourses();if(!courses.includes(prepCourse))prepCourse=courses[0]||'';renderCourseSidebar();$('prepCourseSelect').innerHTML=courses.length?courses.map(c=>`<option value="${escapeHTML(c)}">${escapeHTML(c)}</option>`).join(''):'<option value="">אין קורסים</option>';$('prepCourseSelect').value=prepCourse;$('prepCourseSelect').disabled=!prepCourse;$('prepEmpty').classList.toggle('hidden',!!prepCourse);$('addSolvedExam').disabled=!prepCourse;$('prepExamDate').disabled=!prepCourse;$('openExamsToSolve').disabled=!prepCourse;const panel=prepPanel(prepCourse),remaining=countdownFor(panel.examDate);$('solvedExamCount').textContent=String(panel.solved.filter(exam=>(exam.status??'solved')==='solved').length);$('prepExamDate').value=panel.examDate;$('examCountdown').textContent=remaining===null?'—':String(Math.abs(remaining));$('examCountdownLabel').textContent=remaining===null?'יש להזין תאריך מבחן':remaining===0?'המבחן היום':remaining<0?'ימים מאז המבחן':'ימים עד המבחן';$('prepCourseName').textContent=prepCourse||'בחרי קורס כדי להתחיל';$('solvedExamList').innerHTML=panel.solved.length?[...panel.solved].sort((a,b)=>(b.solvedDate||'').localeCompare(a.solvedDate||'')).map(e=>`<article class="solved-entry" data-exam-details="${escapeHTML(e.id)}" tabindex="0" aria-haspopup="dialog" aria-label="פירוט שאלות — ${escapeHTML(e.title)}" title="לחיצה כפולה לפתיחת פירוט השאלות" style="--entry-color:${courseColor(prepCourse)}"><div class="solved-entry-head"><div><h3 dir="auto">${escapeHTML(e.title)}</h3>${examProgress(e)}${e.solvedDate?`<time datetime="${e.solvedDate}">נפתר ב־${date(e.solvedDate).toLocaleDateString('he-IL')}</time>`:''}</div><div class="solved-entry-actions"><button type="button" data-open-exam-details="${escapeHTML(e.id)}" aria-label="שאלות במבחן ${escapeHTML(e.title)}">שאלות</button><button type="button" class="entry-menu-toggle" data-entry-menu="solved" data-entry-id="${escapeHTML(e.id)}" aria-label="אפשרויות עבור ${escapeHTML(e.title)}" aria-haspopup="menu" aria-expanded="false" title="אפשרויות">⋮</button></div></div>${e.notes?`<p>${escapeHTML(e.notes)}</p>`:''}</article>`).join(''):'<div class="prep-list-empty">הוסיפי מבחן למאגר כדי לעקוב אחר ההתקדמות בכל שאלה.</div>';renderPrepTopics()}
+function renderExamPrep(){closeEntryMenu();const courses=prepCourses();if(!courses.includes(prepCourse))prepCourse=courses[0]||'';renderCourseSidebar();$('prepCourseSelect').innerHTML=courses.length?courses.map(c=>`<option value="${escapeHTML(c)}">${escapeHTML(c)}</option>`).join(''):'<option value="">אין קורסים</option>';$('prepCourseSelect').value=prepCourse;$('prepCourseSelect').disabled=!prepCourse;$('prepEmpty').classList.toggle('hidden',!!prepCourse);$('addSolvedExam').disabled=!prepCourse;$('prepExamDate').disabled=!prepCourse;$('openExamsToSolve').disabled=!prepCourse;$('openQuestionTags').disabled=!prepCourse;$('openFormulaSheet').disabled=!prepCourse;const panel=prepPanel(prepCourse),remaining=countdownFor(panel.examDate);$('solvedExamCount').textContent=String(panel.solved.filter(exam=>(exam.status??'solved')==='solved').length);$('prepExamDate').value=panel.examDate;$('examCountdown').textContent=remaining===null?'—':String(Math.abs(remaining));$('examCountdownLabel').textContent=remaining===null?'יש להזין תאריך מבחן':remaining===0?'המבחן היום':remaining<0?'ימים מאז המבחן':'ימים עד המבחן';$('prepCourseName').textContent=prepCourse||'בחרי קורס כדי להתחיל';$('solvedExamList').innerHTML=panel.solved.length?[...panel.solved].sort(chronologicalExams).map(e=>`<article class="solved-entry" data-exam-details="${escapeHTML(e.id)}" tabindex="0" aria-haspopup="dialog" aria-label="פירוט שאלות — ${escapeHTML(e.title)}" title="לחיצה כפולה לפתיחת פירוט השאלות" style="--entry-color:${courseColor(prepCourse)}"><div class="solved-entry-head"><div><h3 dir="auto">${escapeHTML(formattedExamTitle(e))}</h3>${examProgress(e)}${e.solvedDate?`<time datetime="${e.solvedDate}">נפתר ב־${date(e.solvedDate).toLocaleDateString('he-IL')}</time>`:''}</div><div class="solved-entry-actions"><button type="button" data-open-exam-details="${escapeHTML(e.id)}" aria-label="שאלות במבחן ${escapeHTML(e.title)}">שאלות</button><button type="button" class="entry-menu-toggle" data-entry-menu="solved" data-entry-id="${escapeHTML(e.id)}" aria-label="אפשרויות עבור ${escapeHTML(e.title)}" aria-haspopup="menu" aria-expanded="false" title="אפשרויות">⋮</button></div></div>${e.notes?`<p>${escapeHTML(e.notes)}</p>`:''}</article>`).join(''):'<div class="prep-list-empty">הוסיפי מבחן למאגר כדי לעקוב אחר ההתקדמות בכל שאלה.</div>';renderPrepTopics()}
 const pageIds = {
   calendar: ['calendarPage', 'calendarNav'],
   'exam-prep': ['examPrepPage', 'examPrepNav'],
@@ -623,9 +840,9 @@ $('examsToSolveForm').onsubmit = event => {
   $('examsToSolveDialog').close();
   toast(stored ? 'רשימת המבחנים נשמרה' : 'עודכן לחלון הנוכחי. יש לייצא גיבוי כדי לשמור.');
 };
-function openSolvedExam(id=null,course=prepCourse){if(!course)return;solvedDialogCourse=course;editingSolved=id;const entry=prepPanel(course).solved.find(e=>e.id===id);$('solvedExamTitle').textContent=entry?'עריכת מבחן':'הוספת מבחן';$('solvedExamCourse').textContent=course;$('solvedExamName').value=entry?.title||'';const status=entry?(entry.status??'solved'):'pending';$('examStatus').innerHTML=examStatusOptions(status);$('examStatus').value=status;$('solvedExamDate').value=entry?.solvedDate||'';$('solvedExamNotes').value=entry?.notes||'';$('solvedExamError').textContent='';$('solvedExamDialog').showModal()}
+function openSolvedExam(id=null,course=prepCourse){if(!course)return;solvedDialogCourse=course;editingSolved=id;const entry=prepPanel(course).solved.find(e=>e.id===id);$('solvedExamTitle').textContent=entry?'עריכת מבחן':'הוספת מבחן';$('solvedExamCourse').textContent=course;$('solvedExamName').value=entry?.title||'';const info=entry?examChronology(entry):{};const complete=info.year&&info.semester&&info.term;$('examYear').value=complete?String(info.year):'';$('examSemester').value=complete?info.semester:'';$('examTerm').value=complete?info.term:'';const status=entry?(entry.status??'solved'):'pending';$('examStatus').innerHTML=examStatusOptions(status);$('examStatus').value=status;$('examSolveAgain').checked=entry?.solveAgain===true;$('solvedExamDate').value=entry?.solvedDate||'';$('solvedExamNotes').value=entry?.notes||'';$('solvedExamError').textContent='';$('solvedExamDialog').showModal()}
 $('addSolvedExam').onclick=()=>openSolvedExam();$('closeSolvedExam').onclick=$('cancelSolvedExam').onclick=()=>$('solvedExamDialog').close();
-$('solvedExamForm').onsubmit=e=>{e.preventDefault();const title=$('solvedExamName').value.trim(),solvedDate=$('solvedExamDate').value,notes=$('solvedExamNotes').value,status=$('examStatus').value;if(!validExamStatus(status)||!title||title.length>200||(solvedDate&&!validDate(solvedDate))||notes.length>5000){$('solvedExamError').textContent='יש להזין שם מבחן ותאריך פתרון תקין (אם נבחר).';return}if(!solvedDialogCourse)return;const panel=prepPanel(solvedDialogCourse,true);if(!editingSolved&&panel.solved.length>=10000){$('solvedExamError').textContent='אפשר לשמור עד 10,000 מבחנים לכל קורס.';return}const original=panel.solved.find(x=>x.id===editingSolved);const entry={...original,id:editingSolved||eventId(),title,solvedDate,notes,status};if(editingSolved)panel.solved=panel.solved.map(x=>x.id===editingSolved?entry:x);else panel.solved.push(entry);const stored=save();renderExamPrep();$('solvedExamDialog').close();toast(stored?'המבחן נשמר':'עודכן לחלון הנוכחי. יש לייצא גיבוי כדי לשמור.')};
+$('solvedExamForm').onsubmit=e=>{e.preventDefault();const yearText=$('examYear').value,semester=$('examSemester').value,term=$('examTerm').value;const metadata=yearText||semester||term?{year:Number(yearText),semester,term}:{};if(!validExamChronology(metadata)){$('solvedExamError').textContent='יש להזין שנה בת 4 ספרות, סמסטר ומועד א׳ או ב׳.';return}const title=yearText?formattedExamTitle(metadata):$('solvedExamName').value.trim(),solvedDate=$('solvedExamDate').value,notes=$('solvedExamNotes').value,status=$('examStatus').value;if(!validExamStatus(status)||!title||title.length>200||(solvedDate&&!validDate(solvedDate))||notes.length>5000){$('solvedExamError').textContent='יש להזין שם מבחן ותאריך פתרון תקין (אם נבחר).';return}if(!solvedDialogCourse)return;const panel=prepPanel(solvedDialogCourse,true);if(!editingSolved&&panel.solved.length>=10000){$('solvedExamError').textContent='אפשר לשמור עד 10,000 מבחנים לכל קורס.';return}const original=panel.solved.find(x=>x.id===editingSolved);const entry={...original,id:editingSolved||eventId(),title,solvedDate,notes,status,solveAgain:$('examSolveAgain').checked};delete entry.year;delete entry.semester;delete entry.term;Object.assign(entry,metadata);if(editingSolved)panel.solved=panel.solved.map(x=>x.id===editingSolved?entry:x);else panel.solved.push(entry);const stored=save();renderExamPrep();$('solvedExamDialog').close();toast(stored?'המבחן נשמר':'עודכן לחלון הנוכחי. יש לייצא גיבוי כדי לשמור.')};
 $('solvedExamList').onclick=e=>{const menu=e.target.closest('[data-entry-menu]');if(menu){openEntryMenu(menu);return}const details=e.target.closest('[data-open-exam-details]');if(details){openExamDetails(prepCourse,details.dataset.openExamDetails);return}const edit=e.target.closest('[data-solved-edit]'),remove=e.target.closest('[data-solved-delete]');if(edit){openSolvedExam(edit.dataset.solvedEdit);return}if(remove){const course=prepCourse,id=remove.dataset.solvedDelete,entry=prepPanel(course).solved.find(x=>x.id===id);if(!entry)return;ask('למחוק את המבחן מהרשימה?',`״${entry.title}״ יוסר מרשימת המבחנים שפתרת בקורס ${course}.`,()=>{const panel=prepPanel(course,true);panel.solved=panel.solved.filter(x=>x.id!==id);const stored=save();renderExamPrep();toast(stored?'המבחן הוסר מהרשימה':'עודכן לחלון הנוכחי. יש לייצא גיבוי כדי לשמור.')})}};
 const CONFIDENCE_LEVELS=['unrated','low','medium','high'];
 const CONFIDENCE_COLORS={unrated:'#b1b8c1',low:'#c96a61',medium:'#d2a344',high:'#589271'};
@@ -647,9 +864,29 @@ $('addTopicResource').onclick = () => {
   if ($('topicResourceRows').children.length >= 100) return toast('אפשר לשמור עד 100 קישורים לכל נושא.');
   resourceRow('','','topicResourceRows');
 };
-function renderPrepTopics(){closeEntryMenu();const topics=prepPanel(prepCourse).topics||[];$('addPrepTopic').disabled=!prepCourse;$('topicPanelCount').textContent=topics.length?`${topics.length} נושאים · לחצי על ריבוע הצבע לשינוי הביטחון`:'רשימת נושאים ורמת הביטחון שלך';$('prepTopicList').innerHTML=topics.length?topics.map(t=>`<article class="prep-topic"><div class="prep-topic-head"><button type="button" class="confidence-button" data-topic-confidence="${escapeHTML(t.id)}" title="ביטחון ${CONFIDENCE_LABELS[t.confidence]} — לחיצה לשינוי" aria-label="רמת ביטחון בנושא ${escapeHTML(t.title)}: ${CONFIDENCE_LABELS[t.confidence]}. לחיצה לשינוי"><span class="confidence-swatch" style="--confidence-color:${CONFIDENCE_COLORS[t.confidence]}"></span></button><h3 dir="auto">${escapeHTML(t.title)}</h3><div class="topic-meta">${t.lectures.length?`<span>הרצאות: <bdi dir="ltr">${t.lectures.join(', ')}</bdi></span>`:''}${t.tutorials.length?`<span>תרגולים: <bdi dir="ltr">${t.tutorials.join(', ')}</bdi></span>`:''}</div><div class="prep-topic-actions"><button type="button" class="entry-menu-toggle" data-entry-menu="topic" data-entry-id="${escapeHTML(t.id)}" aria-label="אפשרויות עבור ${escapeHTML(t.title)}" aria-haspopup="menu" aria-expanded="false" title="אפשרויות">⋮</button></div></div>${topicResourceLinks(t)}</article>`).join(''):'<div class="prep-list-empty"><strong>מפת הנושאים שלך</strong>הוסיפי נושאים ידנית, צייני הרצאות ותרגולים, וסמני כמה את בטוחה בכל נושא.</div>'}
+function renderPrepTopics(){closeEntryMenu();const topics=prepPanel(prepCourse).topics||[];$('addPrepTopic').disabled=!prepCourse;$('topicPanelCount').textContent=topics.length?`${topics.length} נושאים · לחצי על ריבוע הצבע לשינוי הביטחון`:'רשימת נושאים ורמת הביטחון שלך';$('prepTopicList').innerHTML=topics.length?topics.map(t=>`<article class="prep-topic" data-topic-details="${escapeHTML(t.id)}" tabindex="0" aria-haspopup="dialog" aria-label="פרטי נושא ${escapeHTML(t.title)}"><div class="prep-topic-head"><button type="button" class="confidence-button" data-topic-confidence="${escapeHTML(t.id)}" title="ביטחון ${CONFIDENCE_LABELS[t.confidence]} — לחיצה לשינוי" aria-label="רמת ביטחון בנושא ${escapeHTML(t.title)}: ${CONFIDENCE_LABELS[t.confidence]}. לחיצה לשינוי"><span class="confidence-swatch" style="--confidence-color:${CONFIDENCE_COLORS[t.confidence]}"></span></button><h3 dir="auto">${escapeHTML(t.title)}</h3><div class="topic-meta">${t.lectures.length?`<span>הרצאות: <bdi dir="ltr">${t.lectures.join(', ')}</bdi></span>`:''}${t.tutorials.length?`<span>תרגולים: <bdi dir="ltr">${t.tutorials.join(', ')}</bdi></span>`:''}</div><div class="prep-topic-actions"><button type="button" class="entry-menu-toggle" data-entry-menu="topic" data-entry-id="${escapeHTML(t.id)}" aria-label="אפשרויות עבור ${escapeHTML(t.title)}" aria-haspopup="menu" aria-expanded="false" title="אפשרויות">⋮</button></div></div>${topicResourceLinks(t)}</article>`).join(''):'<div class="prep-list-empty"><strong>מפת הנושאים שלך</strong>הוסיפי נושאים ידנית, צייני הרצאות ותרגולים, וסמני כמה את בטוחה בכל נושא.</div>'}
+  function topicNotesMarkup(value) {
+    const text=String(value??'');
+    const escapedAt=index=>{let count=0;while(index>0&&text[--index]==='\\')count++;return count%2===1;};
+    const openings=/\$\$|\$|\\\(|\\\[/g;
+    let html='',cursor=0,match;
+    while((match=openings.exec(text))){
+      const start=match.index,open=match[0];
+      if(escapedAt(start))continue;
+      const close=({'\\(':'\\)','\\[':'\\]'})[open]||open;
+      let end=text.indexOf(close,start+open.length);
+      while(end!==-1&&(escapedAt(end)||(open==='$'&&(text[end-1]==='$'||text[end+1]==='$'))))end=text.indexOf(close,end+close.length);
+      if(end===-1)continue;
+      const raw=text.slice(start+open.length,end);
+      if(!raw.trim())continue;
+      const display=open==='$$'||open==='\\[';
+      html+=escapeHTML(text.slice(cursor,start))+`<span class="math statement-math${display?' statement-math-block':''}" data-display="${display?'block':'inline'}" dir="ltr">${escapeHTML(raw)}</span>`;
+      cursor=end+close.length;openings.lastIndex=cursor;
+    }
+    return html+escapeHTML(text.slice(cursor));
+  }
 function parseTopicNumbers(value){if(!value.trim())return [];const parts=value.trim().split(/[,;،\s]+/).filter(Boolean);if(parts.some(s=>!/^\d{1,4}$/.test(s)))throw Error('יש להזין מספרי הרצאות ותרגולים בין 1 ל־9999, מופרדים בפסיק.');const numbers=[...new Set(parts.map(Number))];if(!validTopicNumbers(numbers))throw Error('אפשר להזין עד 200 מספרים לכל סוג, בין 1 ל־9999.');return numbers}
-function openPrepTopic(id=null,course=prepCourse){if(!course)return;topicDialogCourse=course;editingPrepTopic=id;const topic=(prepPanel(course).topics||[]).find(t=>t.id===id);$('prepTopicTitle').textContent=topic?'עריכת נושא':'הוספת נושא';$('prepTopicCourse').textContent=course;$('prepTopicName').value=topic?.title||'';$('prepTopicLectures').value=(topic?.lectures||[]).join(', ');$('prepTopicTutorials').value=(topic?.tutorials||[]).join(', ');$('prepTopicConfidence').value=topic?.confidence||'unrated';$('prepTopicError').textContent='';$('topicResourceRows').innerHTML='';(topic?.resources||[]).forEach(resource=>resourceRow(resource.label,resource.url,'topicResourceRows'));$('prepTopicDialog').showModal()}
+function openPrepTopic(id=null,course=prepCourse){if(!course)return;topicDialogCourse=course;editingPrepTopic=id;const topic=(prepPanel(course).topics||[]).find(t=>t.id===id);$('prepTopicTitle').textContent=topic?'עריכת נושא':'הוספת נושא';$('prepTopicCourse').textContent=course;$('prepTopicName').value=topic?.title||'';$('prepTopicNotes').value=topic?.notes||'';$('prepTopicLectures').value=(topic?.lectures||[]).join(', ');$('prepTopicTutorials').value=(topic?.tutorials||[]).join(', ');$('prepTopicConfidence').value=topic?.confidence||'unrated';$('prepTopicError').textContent='';$('topicResourceRows').innerHTML='';(topic?.resources||[]).forEach(resource=>resourceRow(resource.label,resource.url,'topicResourceRows'));$('prepTopicDialog').showModal()}
 $('addPrepTopic').onclick=()=>openPrepTopic();$('closePrepTopic').onclick=$('cancelPrepTopic').onclick=()=>$('prepTopicDialog').close();
 $('prepTopicForm').onsubmit=e=>{e.preventDefault();const title=$('prepTopicName').value.trim();if(!title||title.length>200){$('prepTopicError').textContent='יש להזין שם נושא באורך של עד 200 תווים.';return}let lectures,tutorials;try{lectures=parseTopicNumbers($('prepTopicLectures').value);tutorials=parseTopicNumbers($('prepTopicTutorials').value)}catch(err){$('prepTopicError').textContent=err.message;return}const confidence=$('prepTopicConfidence').value;if(!CONFIDENCE_LEVELS.includes(confidence)||!topicDialogCourse)return;const panel=prepPanel(topicDialogCourse,true);if(!panel.topics)panel.topics=[];if(!editingPrepTopic&&panel.topics.length>=10000){$('prepTopicError').textContent='אפשר לשמור עד 10,000 נושאים לכל קורס.';return}const resources=[];
 for(const row of $('topicResourceRows').children){
@@ -661,20 +898,444 @@ if(!validTopicResources(resources)){
   $('prepTopicError').textContent='יש להזין כתובת אתר המתחילה ב־http(s) או נתיב מקומי מלא. אפשר לשמור עד 100 קישורים.';
   return;
 }
-const topic={id:editingPrepTopic||eventId(),title,lectures,tutorials,confidence,resources};if(editingPrepTopic)panel.topics=panel.topics.map(t=>t.id===editingPrepTopic?topic:t);else panel.topics.push(topic);const stored=save();renderPrepTopics();$('prepTopicDialog').close();toast(stored?'הנושא נשמר':'עודכן לחלון הנוכחי. יש לייצא גיבוי כדי לשמור.')};
+const notes=$('prepTopicNotes').value;if(notes.length>20000){$('prepTopicError').textContent='ההערות מוגבלות ל־20,000 תווים.';return}const topic={id:editingPrepTopic||eventId(),title,lectures,tutorials,confidence,resources,notes};if(editingPrepTopic)panel.topics=panel.topics.map(t=>t.id===editingPrepTopic?topic:t);else panel.topics.push(topic);const stored=save();renderPrepTopics();$('prepTopicDialog').close();toast(stored?'הנושא נשמר':'עודכן לחלון הנוכחי. יש לייצא גיבוי כדי לשמור.')};
 $('prepTopicList').onclick=e=>{const copy=e.target.closest('[data-topic-resource]');if(copy){copyTopicResource(prepCourse,copy.dataset.topicResource,Number(copy.dataset.resourceIndex));return}const menu=e.target.closest('[data-entry-menu]');if(menu){openEntryMenu(menu);return}const edit=e.target.closest('[data-topic-edit]'),remove=e.target.closest('[data-topic-delete]'),confidence=e.target.closest('[data-topic-confidence]');if(edit){openPrepTopic(edit.dataset.topicEdit);return}if(confidence){const topic=(prepPanel(prepCourse).topics||[]).find(t=>t.id===confidence.dataset.topicConfidence);if(!topic)return;topic.confidence=CONFIDENCE_LEVELS[(CONFIDENCE_LEVELS.indexOf(topic.confidence)+1)%CONFIDENCE_LEVELS.length];const stored=save();renderPrepTopics();toast(stored?'רמת הביטחון עודכנה: '+CONFIDENCE_LABELS[topic.confidence]:'עודכן לחלון הנוכחי. יש לייצא גיבוי כדי לשמור.');return}if(remove){const course=prepCourse,id=remove.dataset.topicDelete,topic=(prepPanel(course).topics||[]).find(t=>t.id===id);if(!topic)return;ask('למחוק את הנושא?',`״${topic.title}״ יוסר מרשימת הנושאים בקורס ${course}.`,()=>{const panel=prepPanel(course,true);panel.topics=(panel.topics||[]).filter(t=>t.id!==id);const stored=save();renderPrepTopics();toast(stored?'הנושא נמחק':'עודכן לחלון הנוכחי. יש לייצא גיבוי כדי לשמור.')})}};
+function renderTopicNotes(preview,notes) {
+  preview.innerHTML = topicNotesMarkup(notes);
+  for (const formula of preview.querySelectorAll('.math')) {
+    const raw = formula.textContent;
+    if (typeof katex === 'undefined') continue;
+    try {
+      katex.render(raw,formula,{displayMode:formula.dataset.display !== 'inline',throwOnError:true,strict:'ignore',trust:false});
+    } catch {
+      formula.textContent = raw;
+      formula.title = 'יש לבדוק את תחביר ה־LaTeX.';
+    }
+  }
+}
+let viewingTopicCourse = '',viewingTopicId = null,returnToTopicView = false;
+function openPrepTopicView(id,course = prepCourse) {
+  const topic = (prepPanel(course).topics || []).find(item => item.id === id);
+  if (!topic) return;
+  viewingTopicCourse = course;
+  viewingTopicId = id;
+  $('prepTopicViewTitle').textContent = topic.title;
+  $('prepTopicViewCourse').textContent = course;
+  $('prepTopicViewLectures').textContent = topic.lectures.join(', ') || '—';
+  $('prepTopicViewTutorials').textContent = topic.tutorials.join(', ') || '—';
+  $('prepTopicViewResources').innerHTML = topicResourceLinks(topic) || '<p class="hint">טרם נוספו חומרי לימוד.</p>';
+  renderTopicNotes($('prepTopicViewNotes'),topic.notes || 'טרם נוספו הערות.');
+  if (!$('prepTopicViewDialog').open) $('prepTopicViewDialog').showModal();
+}
+$('closePrepTopicView').onclick = () => $('prepTopicViewDialog').close();
+$('editPrepTopicView').onclick = () => {
+  returnToTopicView = true;
+  $('prepTopicViewDialog').close();
+  openPrepTopic(viewingTopicId,viewingTopicCourse);
+};
+$('prepTopicDialog').onclose = () => {
+  if (!returnToTopicView) return;
+  returnToTopicView = false;
+  openPrepTopicView(viewingTopicId,viewingTopicCourse);
+};
+$('prepTopicViewResources').onclick = event => {
+  const copy = event.target.closest('[data-topic-resource]');
+  if (copy) copyTopicResource(viewingTopicCourse,copy.dataset.topicResource,Number(copy.dataset.resourceIndex));
+};
+$('prepTopicList').ondblclick = event => {
+  if (event.target.closest('button,a,input,select,textarea,label')) return;
+  const card = event.target.closest('[data-topic-details]');
+  if (card) openPrepTopicView(card.dataset.topicDetails);
+};
+$('prepTopicList').onkeydown = event => {
+  if ((event.key === 'Enter' || event.key === ' ') && event.target.matches('[data-topic-details]')) {
+    event.preventDefault();
+    openPrepTopicView(event.target.dataset.topicDetails);
+  }
+};
+let formulaSheetCourse = '';
+function formulaSheetRow(topic = '') {
+  const item = typeof topic === 'string' ? {text:topic,done:false} : topic;
+  const row = document.createElement('li');
+  row.innerHTML = `<div class="formula-sheet-row${item.done ? ' is-done' : ''}"><input type="checkbox" aria-label="נוסף לדף הנוסחאות" ${item.done ? 'checked' : ''}><input type="text" dir="auto" maxlength="200" aria-label="נושא לדף הנוסחאות" value="${escapeHTML(item.text)}"><button type="button" aria-label="הסרת נושא">×</button></div>`;
+  row.querySelector('[type="checkbox"]').onchange = event => row.querySelector('.formula-sheet-row').classList.toggle('is-done',event.target.checked);
+  row.querySelector('button').onclick = () => row.remove();
+  $('formulaSheetRows').append(row);
+  return row;
+}
+$('openFormulaSheet').onclick = () => {
+  if (!prepCourse) return;
+  formulaSheetCourse = prepCourse;
+  $('formulaSheetCourse').textContent = formulaSheetCourse;
+  $('formulaSheetRows').innerHTML = '';
+  $('formulaSheetError').textContent = '';
+  (prepPanel(formulaSheetCourse).formulaSheetTopics || []).forEach(formulaSheetRow);
+  $('formulaSheetDialog').showModal();
+};
+$('addFormulaSheetTopic').onclick = () => {
+  if ($('formulaSheetRows').children.length >= 1000) return toast('אפשר לשמור עד 1,000 נושאים.');
+  formulaSheetRow().querySelector('[type="text"]').focus();
+};
+$('closeFormulaSheet').onclick = $('cancelFormulaSheet').onclick = () => $('formulaSheetDialog').close();
+$('formulaSheetForm').onsubmit = event => {
+  event.preventDefault();
+  if (!formulaSheetCourse) return;
+  const topics = [...$('formulaSheetRows').children].map(row => ({text:row.querySelector('[type="text"]').value.trim(),done:row.querySelector('[type="checkbox"]').checked === true})).filter(item => item.text);
+  if (!validFormulaSheetTopics(topics)) {
+    $('formulaSheetError').textContent = 'אפשר לשמור עד 1,000 נושאים, עד 200 תווים לנושא.';
+    return;
+  }
+  prepPanel(formulaSheetCourse,true).formulaSheetTopics = topics;
+  const stored = save();
+  $('formulaSheetDialog').close();
+  toast(stored ? 'הרשימה נשמרה' : 'עודכן לחלון הנוכחי. יש לייצא גיבוי כדי לשמור.');
+};
 let examDetailsCourse='',examDetailsId=null;
-function questionRow(question){const row=document.createElement('div');row.className='exam-question';row.dataset.questionId=question.id||eventId();row.innerHTML=`<div class="exam-question-head"><label class="field">מספר שאלה<input type="number" data-question-number min="1" max="9999" step="1" required dir="ltr" value="${question.number}"></label><label class="field">נושא / תחום<input data-question-topic dir="auto" maxlength="200" placeholder="למשל: אינטגרלים, מטריצות, עצים…" value="${escapeHTML(question.topic||'')}"></label><label class="field">סטטוס<select data-question-status>${examStatusOptions(question.status??'pending')}</select></label><button type="button" data-remove-question aria-label="הסרת שאלה" title="הסרת שאלה">×</button></div><label class="field">הערות חשובות<textarea data-question-notes dir="auto" maxlength="5000" rows="4" placeholder="דרך הפתרון, טעויות שכדאי לזכור, נקודות לחזרה…">${escapeHTML(question.notes||'')}</textarea></label>`;row.querySelector('[data-remove-question]').onclick=()=>row.remove();$('examQuestionRows').append(row)}
+let questionTagsCourse = '';
+let editingPoolTag = null;
+
+function tagCategoryNames(panel) {
+  return [...new Set([...(panel.tagTopics || []).map(entry => entry.topic),
+    ...(panel.tagTopicColors || []).map(entry => entry.topic)].filter(Boolean))];
+}
+function renderManagedTags() {
+  const panel = prepPanel(questionTagsCourse);
+  $('managedTags').innerHTML = (panel.questionTags || []).map(tag => {
+    const topic = (panel.tagTopics || []).find(entry => entry.tag === tag)?.topic || 'ללא נושא';
+    return `<div class="managed-tag" style="${tagTopicStyle(topic,panel)}" data-managed-tag="${escapeHTML(tag)}">
+      <button type="button" class="managed-tag-name" data-edit-pool-tag="${escapeHTML(tag)}" title="עריכת תגית" dir="auto">${escapeHTML(tag)}</button>
+      <details class="tag-menu"><summary aria-label="אפשרויות עבור ${escapeHTML(tag)}">⋮</summary><button type="button" data-edit-pool-tag="${escapeHTML(tag)}">עריכת תגית</button></details></div>`;
+  }).join('') || '<p class="hint">אין תגיות בקורס. הוסיפי תגית חדשה כדי להתחיל.</p>';
+}
+function openPoolTag(tag = null) {
+  editingPoolTag = tag;
+  const panel = prepPanel(questionTagsCourse);
+  const entry = (panel.tagTopics || []).find(item => item.tag === tag);
+  $('poolTagTitle').textContent = tag === null ? 'הוספת תגית חדשה' : 'עריכת תגית';
+  $('poolTagName').value = tag || '';
+  $('poolTagType').innerHTML = Object.entries(TAG_CATEGORIES).map(([value,label]) => `<option value="${value}">${label}</option>`).join('');
+  $('poolTagType').value = entry?.category || 'theory';
+  $('poolTagCategory').innerHTML = '<option value="">ללא נושא</option>' + tagCategoryNames(panel).map(name => `<option value="${escapeHTML(name)}">${escapeHTML(name)}</option>`).join('');
+  $('poolTagCategory').value = entry?.topic || '';
+  $('deletePoolTag').hidden = tag === null;
+  $('poolTagError').textContent = '';
+  $('poolTagDialog').showModal();
+  $('poolTagName').focus();
+}
+function replaceAssignedTag(panel, oldTag, newTag) {
+  for (const exam of panel.solved) {
+    for (const question of exam.questions || []) {
+      for (const item of [question,...(question.parts || [])]) {
+        if (item.tags) item.tags = item.tags.flatMap(tag => tag === oldTag ? (newTag === null ? [] : [newTag]) : [tag]);
+      }
+    }
+  }
+}
+function finishTagEdit() {
+  const stored = save();
+  renderManagedTags();
+  renderTaggedQuestions();
+  toast(stored ? 'השינויים נשמרו' : 'עודכן לחלון הנוכחי. יש לייצא גיבוי כדי לשמור.');
+}
+$('addPoolTag').onclick = () => openPoolTag();
+$('closePoolTag').onclick = () => $('poolTagDialog').close();
+$('managedTags').onclick = event => {
+  const button = event.target.closest('[data-edit-pool-tag]');
+  if (button && !button.classList.contains('managed-tag-name')) openPoolTag(button.dataset.editPoolTag);
+};
+$('managedTags').ondblclick = event => {
+  if (event.target.closest('.tag-menu')) return;
+  const tag = event.target.closest('[data-managed-tag]');
+  if (tag) openPoolTag(tag.dataset.managedTag);
+};
+$('managedTags').onkeydown = event => {
+  if (event.key === 'Enter' && event.target.matches('.managed-tag-name')) {
+    event.preventDefault();
+    openPoolTag(event.target.dataset.editPoolTag);
+  }
+};
+$('poolTagForm').onsubmit = event => {
+  event.preventDefault();
+  if (!questionTagsCourse) return;
+  const panel = prepPanel(questionTagsCourse,true);
+  const name = $('poolTagName').value.trim();
+  const tags = panel.questionTags || [];
+  const topic = $('poolTagCategory').value;
+  const category = $('poolTagType').value;
+  const entry = {tag:name,topic,category};
+  if (!validQuestionTags([name]) || !validTagTopics([entry]) ||
+      (tags.includes(name) && name !== editingPoolTag) || (editingPoolTag === null && tags.length >= 200)) {
+    $('poolTagError').textContent = 'יש להזין שם תגית ייחודי עד 80 תווים. אפשר לשמור עד 200 תגיות בקורס.';
+    return;
+  }
+  panel.questionTags = editingPoolTag === null ? [...tags,name] : tags.map(tag => tag === editingPoolTag ? name : tag);
+  panel.tagTopics = [...(panel.tagTopics || []).filter(item => item.tag !== editingPoolTag),entry];
+  if (editingPoolTag !== null) replaceAssignedTag(panel,editingPoolTag,name);
+  $('poolTagDialog').close();
+  finishTagEdit();
+};
+$('deletePoolTag').onclick = () => {
+  if (editingPoolTag === null) return;
+  const tag = editingPoolTag;
+  const course = questionTagsCourse;
+  ask('למחוק את התגית?',`״${tag}״ תוסר גם מהשאלות והחלקים בקורס.`,() => {
+    const panel = prepPanel(course,true);
+    panel.questionTags = (panel.questionTags || []).filter(item => item !== tag);
+    panel.tagTopics = (panel.tagTopics || []).filter(item => item.tag !== tag);
+    replaceAssignedTag(panel,tag,null);
+    $('poolTagDialog').close();
+    finishTagEdit();
+  });
+};
+
+function categoryDisplayColor(topic,panel) {
+  const custom = (panel.tagTopicColors || []).find(entry => entry.topic === topic)?.color;
+  if (custom) return custom;
+  if (topic === 'ללא נושא') return '#7e8781';
+  let hash = 0;
+  for (const letter of topic) hash = (hash * 31 + letter.charCodeAt(0)) >>> 0;
+  const hue = hash % 360;
+  const saturation = 0.32, lightness = 0.48;
+  const amplitude = saturation * Math.min(lightness,1-lightness);
+  const channel = offset => {
+    const position = (offset + hue / 30) % 12;
+    const value = lightness - amplitude * Math.max(-1,Math.min(position-3,9-position,1));
+    return Math.round(255*value).toString(16).padStart(2,'0');
+  };
+  return '#' + channel(0) + channel(8) + channel(4);
+}
+function addCategoryRow(name = '',color = '#668877') {
+  const row = document.createElement('div');
+  row.className = 'category-editor-row';
+  row.dataset.originalName = name;
+  row.innerHTML = `<label class="field">שם קטגוריה<input data-category-name dir="auto" maxlength="100" required value="${escapeHTML(name)}"></label><label class="field">צבע<input data-category-color type="color" value="${color}"></label><button type="button" data-remove-category aria-label="הסרת קטגוריה">×</button>`;
+  row.querySelector('[data-remove-category]').onclick = () => row.remove();
+  $('tagCategoryRows').append(row);
+}
+$('editTagCategories').onclick = () => {
+  const panel = prepPanel(questionTagsCourse);
+  $('tagCategoryRows').innerHTML = '';
+  for (const name of tagCategoryNames(panel)) addCategoryRow(name,categoryDisplayColor(name,panel));
+  $('tagCategoriesError').textContent = '';
+  $('tagCategoriesDialog').showModal();
+};
+$('addTagCategory').onclick = () => {
+  if ($('tagCategoryRows').children.length >= 200) return toast('אפשר לשמור עד 200 קטגוריות.');
+  addCategoryRow();
+};
+$('closeTagCategories').onclick = () => $('tagCategoriesDialog').close();
+$('tagCategoriesForm').onsubmit = event => {
+  event.preventDefault();
+  const rows = [...$('tagCategoryRows').children].map(row => ({oldName:row.dataset.originalName,topic:row.querySelector('[data-category-name]').value.trim(),color:row.querySelector('[data-category-color]').value}));
+  const colors = rows.map(({topic,color}) => ({topic,color}));
+  if (!validTagTopicColors(colors) || rows.some(row => !row.topic)) {
+    $('tagCategoriesError').textContent = 'יש להזין שמות קטגוריות ייחודיים עד 100 תווים.';
+    return;
+  }
+  const panel = prepPanel(questionTagsCourse,true);
+  const renamed = new Map(rows.filter(row => row.oldName).map(row => [row.oldName,row.topic]));
+  panel.tagTopics = (panel.tagTopics || []).map(entry => ({...entry,topic:renamed.get(entry.topic) || ''}));
+  panel.tagTopicColors = colors;
+  $('tagCategoriesDialog').close();
+  finishTagEdit();
+};
+
+function selectedQuestionTags(selected, course) {
+  const panel = prepPanel(course);
+  const sections = [['נושאים',tag => tagCategory(panel,tag) === 'theory'],['כלים ונתוני השאלה',tag => tagCategory(panel,tag) !== 'theory']];
+  const groups = sections.map(([label,accepts]) => {
+    const tags = selected.filter(accepts);
+    if (!tags.length) return '';
+    const badges = tags.map(tag => {
+      const topic = (panel.tagTopics || []).find(entry => entry.tag === tag)?.topic || 'ללא נושא';
+      return `<span class="selected-question-tag" style="${tagTopicStyle(topic,panel)}" dir="auto">${escapeHTML(tag)}<input type="checkbox" data-item-tag checked hidden value="${escapeHTML(tag)}"></span>`;
+    }).join('');
+    return `<section class="selected-question-tag-group"><strong>${label}</strong><div class="selected-question-tags">${badges}</div></section>`;
+  }).join('');
+  return `${groups}<button type="button" data-open-question-tags aria-haspopup="dialog">הוספת תגיות</button>`;
+}
+function questionTagPicker(selected, course = examDetailsCourse) {
+  return `<div class="tag-picker">${selectedQuestionTags(selected,course)}</div>`;
+}
+function questionTagChoices(selected, course) {
+  const panel = prepPanel(course);
+  if (!panel.questionTags?.length) return '<p class="hint">אפשר להוסיף תגיות דרך ״שאלות לפי תגיות״.</p>';
+  return Object.entries(TAG_CATEGORIES).map(([category,label]) => {
+    const tags = panel.questionTags.filter(tag => tagCategory(panel,tag) === category);
+    if (!tags.length) return '';
+    const choices = tags.map(tag => {
+      const topic = (panel.tagTopics || []).find(entry => entry.tag === tag)?.topic || 'ללא נושא';
+      return `<label style="${tagTopicStyle(topic,panel)}"><input type="checkbox" data-item-tag value="${escapeHTML(tag)}" ${selected.includes(tag) ? 'checked' : ''}><span dir="auto">${escapeHTML(tag)}</span></label>`;
+    }).join('');
+    return `<section><h3>${label}</h3><div class="tag-choices">${choices}</div></section>`;
+  }).join('');
+}
+let questionTagTarget = null, questionTagCourse = '';
+$('examQuestionRows').onclick = event => {
+  const button = event.target.closest('[data-open-question-tags]');
+  if (!button) return;
+  questionTagTarget = button.closest('.tag-picker');
+  questionTagCourse = examDetailsCourse;
+  $('selectQuestionTagsChoices').innerHTML = questionTagChoices(readItemTags(questionTagTarget),questionTagCourse);
+  $('selectQuestionTagsDialog').showModal();
+};
+$('closeSelectQuestionTags').onclick = $('cancelSelectQuestionTags').onclick = () => $('selectQuestionTagsDialog').close();
+$('selectQuestionTagsDialog').onclose = () => { questionTagTarget = null; };
+$('applyQuestionTags').onclick = () => {
+  if (!questionTagTarget) return;
+  const tags = readItemTags($('selectQuestionTagsChoices'));
+  questionTagTarget.innerHTML = selectedQuestionTags(tags,questionTagCourse);
+  $('selectQuestionTagsDialog').close();
+};
+
+function readItemTags(container, selector = '[data-item-tag]:checked') {
+  return [...container.querySelectorAll(selector)].map(input => input.value);
+}
+
+function groupTaggedQuestions(panel) {
+  const groups = new Map([...(panel.questionTags || [])].sort((a,b) => a.localeCompare(b,'he')).map(tag => [tag, []]));
+  for (const exam of panel.solved) {
+    for (const question of exam.questions || []) {
+      const add = (item, partIndex) => {
+        for (const tag of item.tags || []) {
+          groups.get(tag)?.push({ exam, question, item, partIndex });
+        }
+      };
+      add(question, null);
+      if (question.multipart) question.parts.forEach(add);
+    }
+  }
+  return groups;
+}
+
+function renderTaggedQuestions() {
+  const panel = prepPanel(questionTagsCourse);
+  const groups = groupTaggedQuestions(panel);
+  const filter = $('questionTagFilter');
+  const previous = filter.value;
+  const topics = Object.entries(TAG_CATEGORIES).flatMap(([category,label]) =>
+    [...tagTopicGroups(panel,category)].map(([topic,tags]) => ({category,label,topic,tags}))
+  );
+  filter.innerHTML = '<option value="">כל התגיות</option>' + topics.map(({label,topic,tags}) => `<optgroup label="${escapeHTML(label + ' · ' + topic)}">${tags.map(tag => `<option value="${escapeHTML(tag)}">${escapeHTML(tag)}</option>`).join('')}</optgroup>`).join('');
+  filter.value = groups.has(previous) ? previous : '';
+  const sections = topics.flatMap(topic => topic.tags).map(tag => [tag,groups.get(tag)]).filter(([tag,rows]) => rows.length && (!filter.value || filter.value === tag));
+  $('taggedQuestions').innerHTML = sections.length ? sections.map(([tag,rows],index) => `
+    ${index === 0 || tagCategory(panel,sections[index-1][0]) !== tagCategory(panel,tag) ? `<h3>${TAG_CATEGORIES[tagCategory(panel,tag)]}</h3>` : ''}
+    <section class="tag-group" style="${tagTopicStyle((panel.tagTopics || []).find(entry => entry.tag === tag)?.topic || 'ללא נושא',panel)}"><h3 dir="auto">${escapeHTML(tag)} (${rows.length})</h3>
+    ${rows.map(({exam,question,partIndex}) => {
+      const part = partIndex === null ? '' : ` · חלק ${partIndex + 1}`;
+      return `<button class="tag-result" type="button" data-tagged-exam="${escapeHTML(exam.id)}"><bdi>${escapeHTML(exam.title)}</bdi> · שאלה ${question.number}${part}</button>`;
+    }).join('')}</section>`).join('') : '<p class="hint">אין שאלות עם תגיות בתצוגה הזו.</p>';
+}
+
+$('openQuestionTags').onclick = () => {
+  if (!prepCourse) return;
+  questionTagsCourse = prepCourse;
+  $('questionTagsCourse').textContent = questionTagsCourse;
+  renderManagedTags();
+  $('questionTagFilter').value = '';
+  renderTaggedQuestions();
+  $('questionTagsDialog').showModal();
+};
+$('closeQuestionTags').onclick = () => $('questionTagsDialog').close();
+$('questionTagFilter').onchange = renderTaggedQuestions;
+$('taggedQuestions').onclick = event => {
+  const button = event.target.closest('[data-tagged-exam]');
+  if (!button) return;
+  $('questionTagsDialog').close();
+  openExamDetails(questionTagsCourse, button.dataset.taggedExam);
+};
+function readQuestionParts(row) {
+  const list = row.querySelector('[data-question-part-list]');
+  return list ? [...list.children].map(part => ({
+    topic: part.querySelector('[data-part-topic]').value.trim(),
+    notes: part.querySelector('[data-part-notes]').value,
+    status: part.querySelector('[data-part-status]').value,
+    tags: readItemTags(part)
+  })) : [];
+}
+function questionRow(question) {
+  const row = document.createElement('div');
+  row.className = 'exam-question';
+  row.dataset.questionId = question.id || eventId();
+  row.innerHTML = `<div class="exam-question-head"><label class="field">מספר שאלה<input type="number" data-question-number min="1" max="9999" step="1" required dir="ltr" value="${question.number}"></label><label class="field">נושא / תחום<input data-question-topic dir="auto" maxlength="200" placeholder="למשל: אינטגרלים, מטריצות, עצים…" value="${escapeHTML(question.topic||'')}"></label><label class="field">סטטוס<select data-question-status>${examStatusOptions(question.status??'pending')}</select></label><button type="button" data-remove-question aria-label="הסרת שאלה" title="הסרת שאלה">×</button></div><label class="field">הערות חשובות<textarea data-question-notes dir="auto" maxlength="5000" rows="4" placeholder="דרך הפתרון, טעויות שכדאי לזכור, נקודות לחזרה…">${escapeHTML(question.notes||'')}</textarea></label>
+  ${questionTagPicker(question.tags || [])}
+  <label class="question-parts-toggle"><input type="checkbox" data-question-multipart> לשאלה זו היו כמה חלקים</label>
+  <section class="question-parts" data-question-parts hidden>
+    <div class="question-parts-list" data-question-part-list></div>
+    <button type="button" data-add-question-part>＋ הוספת חלק</button>
+  </section>`;
+  const checkbox = row.querySelector('[data-question-multipart]');
+  const section = row.querySelector('[data-question-parts]');
+  const list = row.querySelector('[data-question-part-list]');
+  const add = row.querySelector('[data-add-question-part]');
+  const status = row.querySelector('[data-question-status]');
+  let singleStatus = status.value;
+  status.onchange = () => { singleStatus = status.value; };
+  const updateStatus = () => {
+    status.value = checkbox.checked ? questionStatus({ multipart:true, parts:readQuestionParts(row) }) : singleStatus;
+  };
+  const updateParts = () => {
+    [...list.children].forEach((part,index) => {
+      part.querySelector('[data-part-title]').textContent = 'חלק ' + (index + 1);
+      part.querySelector('[data-remove-part]').disabled = list.children.length <= 2;
+    });
+    add.disabled = list.children.length >= 50;
+    updateStatus();
+  };
+  function addPart(part = {}) {
+    const card = document.createElement('div');
+    card.className = 'question-part';
+    card.innerHTML = `
+      <div class="question-part-head"><strong data-part-title></strong><button type="button" data-remove-part aria-label="הסרת חלק">×</button></div>
+      <div class="question-part-fields">
+        <label class="field">נושא / תחום<input data-part-topic dir="auto" maxlength="200" value="${escapeHTML(part.topic || '')}"></label>
+        <label class="field">סטטוס<select data-part-status>${examStatusOptions(part.status ?? 'pending')}</select></label>
+      </div>
+      <label class="field">הערות<textarea data-part-notes dir="auto" maxlength="5000" rows="2">${escapeHTML(part.notes || '')}</textarea></label>
+      ${questionTagPicker(part.tags || [])}`;
+    card.querySelector('[data-remove-part]').onclick = () => {
+      if (list.children.length <= 2) return;
+      card.remove();
+      updateParts();
+    };
+    list.append(card);
+    return card;
+  }
+  function showParts() {
+    section.hidden = !checkbox.checked;
+    status.disabled = checkbox.checked;
+    if (checkbox.checked) {
+      while (list.children.length < 2) addPart();
+      updateParts();
+    } else {
+      updateStatus();
+    }
+  }
+  list.onchange = updateStatus;
+  checkbox.checked = question.multipart === true;
+  (question.parts || []).forEach(addPart);
+  checkbox.onchange = showParts;
+  add.onclick = () => {
+    if (list.children.length >= 50) return;
+    const part = addPart();
+    updateParts();
+    part.querySelector('[data-part-topic]').focus();
+  };
+  showParts();
+  row.querySelector('[data-remove-question]').onclick = () => row.remove();
+  $('examQuestionRows').append(row);
+}
 function openExamDetails(course,id){const entry=prepPanel(course).solved.find(e=>e.id===id);if(!entry)return;examDetailsCourse=course;examDetailsId=id;$('examDetailsTitle').textContent=entry.title;$('examDetailsCourse').textContent=course+' · פירוט שאלות במבחן';$('examDetailsError').textContent='';$('examQuestionRows').innerHTML='';if(entry.questions?.length)entry.questions.forEach(q=>questionRow(q));else questionRow({number:1,topic:'',notes:''});if(!$('examDetailsDialog').open)$('examDetailsDialog').showModal()}
 $('closeExamDetails').onclick=$('cancelExamDetails').onclick=()=>$('examDetailsDialog').close();
 $('addExamQuestion').onclick=()=>{const rows=[...$('examQuestionRows').children];if(rows.length>=500)return toast('אפשר לשמור עד 500 שאלות לכל מבחן.');const next=Math.max(0,...rows.map(r=>Number(r.querySelector('[data-question-number]').value)||0))+1;if(next>9999)return toast('מספר השאלה המרבי הוא 9999.');questionRow({number:next,topic:'',notes:''})};
-$('examDetailsForm').onsubmit=e=>{e.preventDefault();const entry=prepPanel(examDetailsCourse).solved.find(x=>x.id===examDetailsId);if(!entry){$('examDetailsError').textContent='המבחן אינו קיים עוד ברשימה.';return}const questions=[...$('examQuestionRows').children].map(row=>({id:row.dataset.questionId||eventId(),number:Number(row.querySelector('[data-question-number]').value),topic:row.querySelector('[data-question-topic]').value.trim(),notes:row.querySelector('[data-question-notes]').value,status:row.querySelector('[data-question-status]').value}));if(!validExamQuestions(questions)){$('examDetailsError').textContent='יש להזין מספר שאלה שלם בין 1 ל־9999, בלי מספרים כפולים. הנושא מוגבל ל־200 תווים וההערות ל־5,000 תווים.';return}entry.questions=questions;const stored=save();renderExamPrep();$('examDetailsDialog').close();toast(stored?'פירוט השאלות נשמר':'עודכן לחלון הנוכחי. יש לייצא גיבוי כדי לשמור.')};
+$('examDetailsForm').onsubmit=e=>{e.preventDefault();const entry=prepPanel(examDetailsCourse).solved.find(x=>x.id===examDetailsId);if(!entry){$('examDetailsError').textContent='המבחן אינו קיים עוד ברשימה.';return}const questions=[...$('examQuestionRows').children].map(row=>({id:row.dataset.questionId||eventId(),number:Number(row.querySelector('[data-question-number]').value),topic:row.querySelector('[data-question-topic]').value.trim(),notes:row.querySelector('[data-question-notes]').value,status:row.querySelector('[data-question-status]').value,multipart:row.querySelector('[data-question-multipart]')?.checked===true,parts:readQuestionParts(row),tags:readItemTags(row, ':scope > .tag-picker [data-item-tag]:checked')}));if(!validExamQuestions(questions)){$('examDetailsError').textContent='יש להזין מספר שאלה שלם בין 1 ל־9999, בלי מספרים כפולים. הנושא מוגבל ל־200 תווים וההערות ל־5,000 תווים.';return}entry.questions=questions;const stored=save();renderExamPrep();$('examDetailsDialog').close();toast(stored?'פירוט השאלות נשמר':'עודכן לחלון הנוכחי. יש לייצא גיבוי כדי לשמור.')};
 $('solvedExamList').ondblclick=e=>{if(e.target.closest('button,a,input,label,textarea,select'))return;const card=e.target.closest('[data-exam-details]');if(card)openExamDetails(prepCourse,card.dataset.examDetails)};
 $('solvedExamList').onkeydown=e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-exam-details]')){e.preventDefault();openExamDetails(prepCourse,e.target.dataset.examDetails)}};
 let activeEntryMenu=null;
 function closeEntryMenu(restoreFocus=false){const active=activeEntryMenu;activeEntryMenu=null;$('entryMenu').classList.add('hidden');if(active?.anchor){active.anchor.ariaExpanded='false';if(restoreFocus&&active.anchor.isConnected)active.anchor.focus()}}
-function openEntryMenu(anchor){if(activeEntryMenu?.anchor===anchor){closeEntryMenu(true);return}closeEntryMenu();activeEntryMenu={kind:anchor.dataset.entryMenu,id:anchor.dataset.entryId,course:prepCourse,anchor};anchor.ariaExpanded='true';const menu=$('entryMenu');menu.innerHTML='<button type="button" role="menuitem" data-entry-action="edit">עריכה</button><button type="button" role="menuitem" data-entry-action="delete" class="delete-action">מחיקה</button>';menu.classList.remove('hidden');const rect=anchor.getBoundingClientRect(),bounds=menu.getBoundingClientRect(),viewportWidth=globalThis.innerWidth,viewportHeight=globalThis.innerHeight;menu.style.left=Math.max(8,Math.min(rect.right-bounds.width,viewportWidth-bounds.width-8))+'px';menu.style.top=Math.max(8,rect.bottom+6+bounds.height<=viewportHeight-8?rect.bottom+6:rect.top-bounds.height-6)+'px';menu.querySelector('button').focus()}
-function performEntryMenuAction(action,active){const {kind,id,course}=active;if(action==='edit'){if(kind==='solved')openSolvedExam(id,course);else openPrepTopic(id,course);return}if(action!=='delete')return;const field=kind==='solved'?'solved':'topics',entry=(prepPanel(course)[field]||[]).find(x=>x.id===id);if(!entry)return;ask(kind==='solved'?'למחוק את המבחן מהרשימה?':'למחוק את הנושא?',`״${entry.title}״ יוסר מהרשימה בקורס ${course}.`,()=>{const panel=prepPanel(course,true);panel[field]=(panel[field]||[]).filter(x=>x.id!==id);const stored=save();renderExamPrep();toast(stored?'הרשומה נמחקה':'עודכן לחלון הנוכחי. יש לייצא גיבוי כדי לשמור.')})}
+function openEntryMenu(anchor,courseName=null,point=null){if(activeEntryMenu?.anchor===anchor){closeEntryMenu(true);return}closeEntryMenu();activeEntryMenu={kind:courseName?'course':anchor.dataset.entryMenu,id:anchor.dataset.entryId,course:courseName||prepCourse,anchor};anchor.ariaExpanded='true';const menu=$('entryMenu');menu.innerHTML='<button type="button" role="menuitem" data-entry-action="edit">עריכה</button><button type="button" role="menuitem" data-entry-action="delete" class="delete-action">מחיקה</button>';if(courseName)menu.innerHTML='<button type="button" role="menuitem" data-entry-action="summary">סיכום משימות בקורס</button>';menu.classList.remove('hidden');const rect=point?{right:point.x,bottom:point.y,top:point.y}:anchor.getBoundingClientRect(),bounds=menu.getBoundingClientRect(),viewportWidth=globalThis.innerWidth,viewportHeight=globalThis.innerHeight;menu.style.left=Math.max(8,Math.min(rect.right-bounds.width,viewportWidth-bounds.width-8))+'px';menu.style.top=Math.max(8,rect.bottom+6+bounds.height<=viewportHeight-8?rect.bottom+6:rect.top-bounds.height-6)+'px';menu.querySelector('button').focus()}
+function performEntryMenuAction(action,active){const {kind,id,course}=active;if(kind==='course'){if(action==='summary')openCourseSummary(course);return}if(action==='edit'){if(kind==='solved')openSolvedExam(id,course);else openPrepTopic(id,course);return}if(action!=='delete')return;const field=kind==='solved'?'solved':'topics',entry=(prepPanel(course)[field]||[]).find(x=>x.id===id);if(!entry)return;ask(kind==='solved'?'למחוק את המבחן מהרשימה?':'למחוק את הנושא?',`״${entry.title}״ יוסר מהרשימה בקורס ${course}.`,()=>{const panel=prepPanel(course,true);panel[field]=(panel[field]||[]).filter(x=>x.id!==id);const stored=save();renderExamPrep();toast(stored?'הרשומה נמחקה':'עודכן לחלון הנוכחי. יש לייצא גיבוי כדי לשמור.')})}
 $('entryMenu').onclick=e=>{const button=e.target.closest('[data-entry-action]');if(!button||!activeEntryMenu)return;const active=activeEntryMenu;closeEntryMenu();performEntryMenuAction(button.dataset.entryAction,active)};
 $('entryMenu').onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();closeEntryMenu(true);return}if(['ArrowDown','ArrowUp','Home','End'].includes(e.key)){e.preventDefault();const buttons=[...$('entryMenu').querySelectorAll('button')],current=buttons.indexOf(document.activeElement),next=e.key==='Home'?0:e.key==='End'?buttons.length-1:(current+(e.key==='ArrowUp'?-1:1)+buttons.length)%buttons.length;buttons[next]?.focus()}};
 document.addEventListener?.('click',e=>{if(activeEntryMenu&&!$('entryMenu').contains(e.target)&&!activeEntryMenu.anchor.contains(e.target))closeEntryMenu()});
@@ -694,6 +1355,40 @@ $('assignmentStatus').onchange = event => {
   assignmentStatus = event.target.value;
   renderAssignments();
 };
+
+function coursePendingWork(course,today = iso(new Date())) {
+  const lessons = data.blocks.filter(block => block.course === course && !block.reviewed && block.date < today)
+    .sort((a,b) => a.date.localeCompare(b.date) || (a.time || '99:99').localeCompare(b.time || '99:99'));
+  return {
+    lectures:lessons.filter(block => block.kind === 'lecture'),
+    tutorials:lessons.filter(block => block.kind === 'recitation'),
+    assignments:(data.assignments || []).filter(item => item.course === course && !item.done)
+      .sort((a,b) => a.due.localeCompare(b.due))
+  };
+}
+function openCourseSummary(course) {
+  if (!course) return;
+  const pending = coursePendingWork(course);
+  const lessonsSection = (title,items) => `<section><h3>${title} (${items.length})</h3>${items.map(block =>
+    `<article class="assignment-item" style="--course-color:${courseColor(course)}"><div class="assignment-copy"><strong dir="auto">${escapeHTML(eventTitle(block))}</strong><time datetime="${block.date}">${date(block.date).toLocaleDateString('he-IL')}${block.time ? ' · ' + escapeHTML(block.time) : ''}</time></div></article>`
+  ).join('') || '<p class="hint">אין מפגשים להשלמה.</p>'}</section>`;
+  $('courseSummaryTitle').textContent = course + ' — מה נשאר להשלים';
+  $('courseSummaryBody').innerHTML = lessonsSection('הרצאות להשלמה',pending.lectures) +
+    lessonsSection('תרגולים להשלמה',pending.tutorials) +
+    `<section><h3>מטלות פתוחות (${pending.assignments.length})</h3>${pending.assignments.map(item =>
+      `<article class="assignment-item" style="--course-color:${courseColor(course)}"><div class="assignment-copy"><strong dir="auto">${escapeHTML(item.title)}</strong><time datetime="${item.due}">להגשה ב־${date(item.due).toLocaleDateString('he-IL')}</time></div><span class="assignment-countdown" data-assignment-countdown="${item.due}"></span></article>`
+    ).join('') || '<p class="hint">אין מטלות פתוחות.</p>'}</section>`;
+  updateAssignmentCountdowns();
+  if (!$('courseSummaryDialog').open) $('courseSummaryDialog').showModal();
+}
+$('courses').oncontextmenu = event => {
+  const button = event.target.closest('[data-course]');
+  if (currentPage !== 'calendar' || !button?.dataset.course) return;
+  event.preventDefault();
+  const point = event.clientX || event.clientY ? {x:event.clientX,y:event.clientY} : null;
+  openEntryMenu(button,button.dataset.course,point);
+};
+$('closeCourseSummary').onclick = () => $('courseSummaryDialog').close();
 
 function renderPendingLessons() {
   const today = iso(new Date());
