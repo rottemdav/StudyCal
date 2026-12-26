@@ -169,3 +169,7 @@ main{min-height:calc(100vh - 81px)}
   .practice-layout { grid-template-columns:minmax(0,1fr) clamp(260px, 20vw, 320px); }
   .map-layout { grid-template-columns:minmax(0,1fr) clamp(270px, 22vw, 350px); }
 }
+
+/* Keep formulas isolated from RTL prose and constrain wide answers on mobile. */
+.quiz-answer-text { min-width:0; max-width:100%; flex:1; overflow-wrap:anywhere; }
+.quiz-answer-text .statement-math-block { max-width:100%; overflow-x:auto; }
