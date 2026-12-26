@@ -47,14 +47,16 @@
     }
     const normalized = window.addConditionalContent(window.localizeExamples({version:1,courses:data.courses.map(c=>({id:c.id,name:c.name,demo:!!c.demo})),items:data.items.map(i=>({...i,links:[...new Set(i.links)]})),progress,sessions:[],contentPacks:Object.fromEntries(Object.entries(data.contentPacks||{}).filter(([,v])=>Number.isInteger(v)&&v>=0)),selectedCourse:courseIds.has(data.selectedCourse)?data.selectedCourse:data.courses[0].id}));
     window.removeRetiredGaussianCards(normalized);
-    return normalized;
+    return window.addCVContent(normalized);
   }
   let retiredCardsRemoved = false;
+  let cvPackInstalled = false;
   try {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const saved = JSON.parse(raw);
       state = validate(saved);
+      cvPackInstalled = !saved.contentPacks?.[window.CV_PACK.id] && !!state.contentPacks?.[window.CV_PACK.id];
       const remainingIds = new Set(state.items.map(item => item.id));
       retiredCardsRemoved = saved.items.some(item => !remainingIds.has(item.id));
     } else {
@@ -64,14 +66,15 @@
     state = structuredClone(window.SEED);
     initialWarning = 'לא ניתן לקרוא את הנתונים השמורים. מוצג חומר לדוגמה. אפשר לייבא גיבוי כדי לשחזר את החומרים שלך.';
   }
-  state = window.addConditionalContent(state);
-  let unitFilter='conditional-moments';
+  state = window.addCVContent(window.addConditionalContent(state));
+  const defaultUnit = id => id==='computer-vision'?'cv-1':id==='signals'?'conditional-moments':'all';
+  let unitFilter=defaultUnit(state.selectedCourse);
   let view=['practice','map','material'].includes(location.hash.slice(1))?location.hash.slice(1):'practice';
   let mode='mixed',session=null,filter='All',search='',selectedId='',editingId=null,toastTimer;
   const course = () => state.courses.find(c=>c.id===state.selectedCourse) || state.courses[0];
   const courseItems = () => state.items.filter(i=>i.course===course().id);
   const selectedUnit = () => window.signalsUnitFor(unitFilter);
-  const items = () => courseItems().filter(i=>course().id!=='signals'||unitFilter==='all'||(i.unit===selectedUnit()&&(window.SIGNAL_UNITS[unitFilter]||i.topic===unitFilter)));
+  const items = () => courseItems().filter(i=>unitFilter==='all'||(course().id==='computer-vision'?(i.unit||'manual')===unitFilter:course().id!=='signals'||(i.unit===selectedUnit()&&(window.SIGNAL_UNITS[unitFilter]||i.topic===unitFilter))));
   const quizItems = () => items().filter(i=>i.question.trim());
   const weakItems = () => quizItems().filter(i=>state.progress[i.id] && !state.progress[i.id].lastCorrect);
   const isLearned = i => state.progress[i.id]?.lastCorrect && state.progress[i.id].correct>=2;
@@ -118,15 +121,15 @@
   }
   const sourceInfo = i => {
     if(!Array.isArray(i.sources)||!i.sources.length)return '';
-    const origin={direct:'מתוך התרגול',derived:'נגזר מהתרגול',supplement:'נוסחת השלמה',edited:'נערך'}[i.origin]||'מקור';
-    return `<details class="source-info"><summary>מקור · ${origin}</summary>${i.sources.map(s=>`<div class="source-entry"><span class="source-file" dir="ltr">${esc(s.file)}</span><span>עמ׳ ${esc(Array.isArray(s.pages)?s.pages.join(', '):'')} · ${esc(s.section)}</span></div>`).join('')}</details>`;
+    const origin={direct:'מתוך התרגול',derived:'נגזר מהתרגול',supplement:'נוסחת השלמה',sheet:'מבוסס על דף הנוסחאות',edited:'נערך'}[i.origin]||'מקור';
+    return `<details class="source-info"><summary>מקור · ${origin}</summary>${i.sources.map(s=>`<div class="source-entry"><span class="source-file" dir="ltr">${esc(s.file)}</span><span>${Array.isArray(s.lines)?`שורות ${esc(s.lines.join('–'))}`:`עמ׳ ${esc(Array.isArray(s.pages)?s.pages.join(', '):'')}`} · ${esc(s.section)}</span></div>`).join('')}</details>`;
   };
   const typeSymbol = t => ({Theorem:'∴',Claim:'⊢',Formula:'ƒ',Definition:'≔'}[t] || '∴');
   function toast(msg){$('#toast').textContent=msg;$('#toast').classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').classList.remove('visible'),4000);}
   function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch{storageAvailable=false;toast('האחסון בדפדפן אינו זמין או מלא. יש לייצא גיבוי כדי לשמור את השינויים.');}if(!storageAvailable){$('.sidebar-bottom').innerHTML='<span class="status-dot"></span> השינויים לא נשמרו';}}
   function courseControl(){
     const topics=[...new Set(courseItems().filter(i=>i.unit==='conditional-moments').map(i=>i.topic))];
-    const unit=course().id==='signals'?`<select id="unit-select" class="course-select unit-select" aria-label="יחידת לימוד">${Object.entries(window.SIGNAL_UNITS).map(([id,label])=>`<option value="${esc(id)}" ${unitFilter===id?'selected':''}>${esc(label)}</option>`).join('')}${topics.map(t=>`<option value="${esc(t)}" ${unitFilter===t?'selected':''}>${esc(t)}</option>`).join('')}<option value="all" ${unitFilter==='all'?'selected':''}>כל חומר הקורס</option></select>`:'';
+    const unit=course().id==='computer-vision'?`<select id="unit-select" class="course-select unit-select" aria-label="פרק לימוד">${Object.entries(window.CV_UNITS).map(([id,label])=>`<option value="${esc(id)}" ${unitFilter===id?'selected':''}>${esc(label)}</option>`).join('')}${courseItems().some(i=>!i.unit)?`<option value="manual" ${unitFilter==='manual'?'selected':''}>חומר אישי ללא פרק</option>`:''}<option value="all" ${unitFilter==='all'?'selected':''}>כל חומר הקורס</option></select>`:course().id==='signals'?`<select id="unit-select" class="course-select unit-select" aria-label="יחידת לימוד">${Object.entries(window.SIGNAL_UNITS).map(([id,label])=>`<option value="${esc(id)}" ${unitFilter===id?'selected':''}>${esc(label)}</option>`).join('')}${topics.map(t=>`<option value="${esc(t)}" ${unitFilter===t?'selected':''}>${esc(t)}</option>`).join('')}<option value="all" ${unitFilter==='all'?'selected':''}>כל חומר הקורס</option></select>`:'';
     return `<div class="course-control"><label class="sr-only" for="course-select">בחירת קורס</label><select id="course-select" class="course-select">${state.courses.map(c=>`<option value="${esc(c.id)}" ${c.id===course().id?'selected':''}>${esc(c.name)}</option>`).join('')}</select><button class="icon-button" data-action="new-course" aria-label="יצירת קורס" title="יצירת קורס">+</button>${unit}</div>`;
   }
   function heading(title){return `<div class="page-heading"><h1>${title}</h1>${courseControl()}</div>`;}
@@ -188,7 +191,7 @@
   function mapView(){const list=items();if(!list.some(i=>i.id===selectedId))selectedId=list[0]?.id||'';const selected=list.find(i=>i.id===selectedId);return `${heading('מפת מושגים')}<div class="map-layout"><section class="card map-board"><div class="map-top"><span>${esc(course().name)} <span class="muted">· ${list.length} פריטי חומר</span></span></div><div class="map-scroll">${list.length?graphMarkup(list):'<div class="empty"><p>אין חומר בקורס הזה.</p><button class="primary" data-action="add">הוספת חומר ↖</button></div>'}</div><div class="map-legend"><span><span class="dot"></span>הרעיון שנבחר</span><span>↓ ממושג מקדים לרעיון שמתבסס עליו</span></div></section>${selected?`<aside class="card map-details" id="map-details">${nodeDetails(selected)}</aside>`:''}</div>${demoNotice()}`;}
   function nodeDetails(i){const outgoing=courseItems().filter(j=>j.links.includes(i.id));return `<div class="type-badge">${esc(typeLabel(i.type))} · ${esc(i.topic)}</div><h2 dir="auto">${esc(i.title)}</h2><div><p class="statement-text" dir="auto">${materialText(i.statement)}</p>${propertyList(i)}${math(i.formula)}${sourceInfo(i)}<button class="text-link" data-edit="${esc(i.id)}">עריכת הפריט <span>↖</span></button></div><div>${i.links.length?`<h3>מתבסס על</h3>${i.links.map(id=>{const n=state.items.find(j=>j.id===id);return n?`<button class="connection" data-node="${esc(id)}"><small>${esc(typeLabel(n.type))}</small><span dir="auto">${esc(n.title)}</span> ↖</button>`:'';}).join('')}`:''}${outgoing.length?`<h3>מוביל אל</h3>${outgoing.map(n=>`<button class="connection" data-node="${esc(n.id)}"><span dir="auto">${esc(n.title)}</span> ↖</button>`).join('')}`:''}${!i.links.length&&!outgoing.length?'<p class="small">אין קשרים.</p>':''}</div>${i.question?`<button class="primary" data-practice="${esc(i.id)}">תרגול הפריט הזה <span>↖</span></button>`:''}`;}
   function selectNode(id){
-    selectedId=id;const i=courseItems().find(j=>j.id===id);if(!i)return;if(!items().some(j=>j.id===id)){unitFilter=window.SIGNAL_UNITS[i.unit]?i.unit:'all';render();return;}
+    selectedId=id;const i=courseItems().find(j=>j.id===id);if(!i)return;if(!items().some(j=>j.id===id)){unitFilter=course().id==='computer-vision'?(window.CV_UNITS[i.unit]?i.unit:(i.unit?'all':'manual')):window.SIGNAL_UNITS[i.unit]?i.unit:'all';render();return;}
     $$('.concept-svg .node').forEach(n=>{n.classList.toggle('selected',n.dataset.node===id);n.setAttribute('aria-pressed',n.dataset.node===id);});
     // Re-render paths for the selected neighborhood, preserving scroll position.
     const scroll=$('.map-scroll'),top=scroll.scrollTop,left=scroll.scrollLeft;
@@ -200,7 +203,8 @@
   }
   const bundledCardIds = new Set([
     ...window.SEED.items.map(item => item.id),
-    ...window.CONDITIONAL_PACK.items.map(item => item.id)
+    ...window.CONDITIONAL_PACK.items.map(item => item.id),
+    ...window.CV_PACK.items.map(item => item.id)
   ]);
   function prerequisiteFields(item) {
     const options = courseItems().filter(candidate => candidate.id !== item.id);
@@ -226,7 +230,7 @@
     if(propertiesEnabled&&!properties.length){$('#form-error').textContent='יש להוסיף לפחות תכונה אחת.';return;}
     if(properties.length>100){$('#form-error').textContent='אפשר להוסיף עד 100 תכונות לפריט.';return;}
     if(!get('statement')&&!propertiesEnabled){$('#form-error').textContent='יש למלא ניסוח או להפעיל רשימת תכונות.';return;}
-    const old=state.items.find(i=>i.id===editingId),item={...(old||{}),...(!old&&course().id==='signals'&&unitFilter!=='all'?{unit:selectedUnit()}:{}),id:editingId||uid(),course:old?.course||course().id,title:get('title'),type:get('type'),topic:get('topic'),statement:get('statement'),propertiesEnabled,properties,formula:get('formula'),question,choices,answer:Number(get('answer')),explanation:get('explanation'),links:data.getAll('links')};
+    const old=state.items.find(i=>i.id===editingId),item={...(old||{}),...(!old&&course().id==='signals'&&unitFilter!=='all'?{unit:selectedUnit()}:!old&&course().id==='computer-vision'&&window.CV_UNITS[unitFilter]?{unit:unitFilter}:{}),id:editingId||uid(),course:old?.course||course().id,title:get('title'),type:get('type'),topic:get('topic'),statement:get('statement'),propertiesEnabled,properties,formula:get('formula'),question,choices,answer:Number(get('answer')),explanation:get('explanation'),links:data.getAll('links')};
     if(old){if(old.unit&&['title','statement','formula','propertiesEnabled','properties'].some(k=>JSON.stringify(old[k])!==JSON.stringify(item[k])))item.origin='edited';state.items[state.items.indexOf(old)]=item;const questionChanged=old.question!==item.question||JSON.stringify(old.choices)!==JSON.stringify(choices)||old.answer!==item.answer;if(questionChanged)delete state.progress[item.id];}else state.items.push(item);
     session=null;save();$('#editor').close();render();toast(old?'החומר עודכן.':'החומר נוסף בהצלחה.');
   });
@@ -319,10 +323,10 @@
   });
   $('#import-file').addEventListener('change',async e=>{
     const f=e.target.files[0];if(!f)return;$('#data-error').textContent='';
-    try{if(f.size>10*1024*1024)throw Error('יש לבחור קובץ גיבוי קטן מ־10 מגה־בייט.');const imported=validate(JSON.parse(await f.text()));if(!confirm(`להחליף את החומר במכשיר הזה ב־${imported.courses.length} קורסים וב־${imported.items.length} פריטי חומר? כדי לשמור את הנתונים הקיימים, יש לייצא גיבוי לפני הייבוא.`))return;state=imported;session=null;selectedId='';search='';filter='All';save();$('#data-dialog').close();render();toast('הגיבוי יובא בהצלחה. החומרים שלך מוכנים לתרגול.');}
+    try{if(f.size>10*1024*1024)throw Error('יש לבחור קובץ גיבוי קטן מ־10 מגה־בייט.');const imported=validate(JSON.parse(await f.text()));if(!confirm(`להחליף את החומר במכשיר הזה ב־${imported.courses.length} קורסים וב־${imported.items.length} פריטי חומר? כדי לשמור את הנתונים הקיימים, יש לייצא גיבוי לפני הייבוא.`))return;state=imported;unitFilter=defaultUnit(state.selectedCourse);session=null;selectedId='';search='';filter='All';save();$('#data-dialog').close();render();toast('הגיבוי יובא בהצלחה. החומרים שלך מוכנים לתרגול.');}
     catch(err){$('#data-error').textContent=err instanceof SyntaxError?'הקובץ אינו קובץ JSON תקין. יש לבחור גיבוי של Memorizer.':err.message;}finally{e.target.value='';}
   });
-  $('#course-form').addEventListener('submit',e=>{e.preventDefault();const name=$('#course-name').value.trim();if(!name)return;const id=uid();state.courses.push({id,name,demo:false});state.selectedCourse=id;session=null;selectedId='';filter='All';search='';save();$('#course-dialog').close();$('#course-form').reset();go('material');toast('הקורס החדש נוצר.');});
+  $('#course-form').addEventListener('submit',e=>{e.preventDefault();const name=$('#course-name').value.trim();if(!name)return;const id=uid();state.courses.push({id,name,demo:false});state.selectedCourse=id;unitFilter=defaultUnit(id);session=null;selectedId='';filter='All';search='';save();$('#course-dialog').close();$('#course-form').reset();go('material');toast('הקורס החדש נוצר.');});
   document.addEventListener('click',e=>{
     const b=e.target.closest('button,[data-open]');if(!b)return;
     if(b.matches('.close-dialog')){b.closest('dialog').close();return;}
@@ -354,11 +358,11 @@
     if($('dialog[open]')||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||view!=='practice'||!session||session.done||e.altKey||e.ctrlKey||e.metaKey)return;
     if(/^[1-4]$/.test(e.key)){const q=session.questions[session.index];chooseAnswer(q.choices[Number(e.key)-1].index);}
   });
-  document.addEventListener('change',e=>{if(e.target.id==='properties-enabled'){updatePropertyEditor();return;}if(e.target.id==='unit-select'){unitFilter=e.target.value;session=null;selectedId='';search='';filter='All';render();return;}if(e.target.id==='course-select'){state.selectedCourse=e.target.value;session=null;selectedId='';search='';filter='All';save();render();}});
+  document.addEventListener('change',e=>{if(e.target.id==='properties-enabled'){updatePropertyEditor();return;}if(e.target.id==='unit-select'){unitFilter=e.target.value;session=null;selectedId='';search='';filter='All';render();return;}if(e.target.id==='course-select'){state.selectedCourse=e.target.value;unitFilter=defaultUnit(state.selectedCourse);session=null;selectedId='';search='';filter='All';save();render();}});
   document.addEventListener('input',e=>{if(e.target.id==='material-search'){search=e.target.value;$('#material-results').innerHTML=materialResults();hydrate($('#material-results'));}});
   function openData(){$('#data-error').textContent='';$('#data-dialog').showModal();}
   $('#data-button').addEventListener('click',openData);$('#mobile-data').addEventListener('click',openData);$('#backup-top').addEventListener('click',openData);$('#export-button').addEventListener('click',exportData);
   window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(['practice','map','material'].includes(h))go(h);});
-  window.addEventListener('storage',e=>{if(e.key===KEY&&e.newValue){try{state=validate(JSON.parse(e.newValue));session=null;render();toast('הנתונים עודכנו מלשונית אחרת.');}catch{toast('לא ניתן לטעון את הנתונים שנשמרו בלשונית אחרת.');}}});
-  hydrate();render();if(retiredCardsRemoved)save();if(initialWarning)toast(initialWarning);
+  window.addEventListener('storage',e=>{if(e.key===KEY&&e.newValue){try{state=validate(JSON.parse(e.newValue));unitFilter=defaultUnit(state.selectedCourse);session=null;render();toast('הנתונים עודכנו מלשונית אחרת.');}catch{toast('לא ניתן לטעון את הנתונים שנשמרו בלשונית אחרת.');}}});
+  hydrate();render();if(retiredCardsRemoved||cvPackInstalled)save();if(initialWarning)toast(initialWarning);
 })();
