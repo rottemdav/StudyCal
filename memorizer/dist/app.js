@@ -28,8 +28,8 @@
   }
   let state, storageAvailable=true, initialWarning='';
   function validate(data) {
-    if(!data || data.version !== 1 || !Array.isArray(data.courses) || !Array.isArray(data.items) || !data.courses.length || data.courses.length>100 || data.items.length>5000) throw Error('יש לבחור קובץ גיבוי של Memorizer בגרסה 1, הכולל לפחות קורס אחד.');
-    const courseIds=new Set(),itemIds=new Set();
+    if(!data || data.version !== 1 || !Array.isArray(data.courses) || !Array.isArray(data.items) || !data.courses.length || data.courses.length>100 || data.items.length>5000 || (data.questions!==undefined&&(!Array.isArray(data.questions)||data.questions.length>10000))) throw Error('יש לבחור קובץ גיבוי של Memorizer בגרסה 1, הכולל לפחות קורס אחד.');
+    const courseIds=new Set(),itemIds=new Set(),questionIds=new Set();
     data.courses.forEach(c=>{if(!c || typeof c.id!=='string' || typeof c.name!=='string' || !c.name.trim() || courseIds.has(c.id))throw Error('הגיבוי כולל קורס לא תקין או כפול.');courseIds.add(c.id);});
     const types=['Theorem','Claim','Formula','Definition'];
     data.items.forEach(i=>{
@@ -39,15 +39,33 @@
       itemIds.add(i.id);
     });
     data.items.forEach(i=>{if(i.links.some(id=>id===i.id || !data.items.some(j=>j.id===id && j.course===i.course)))throw Error('אחד הקשרים מפנה לפריט חסר או לפריט מקורס אחר.');});
+    (data.questions||[]).forEach(q=>{
+      if(!q||typeof q.id!=='string'||questionIds.has(q.id)||!courseIds.has(q.course)||typeof q.prompt!=='string'||!q.prompt.trim()||typeof q.title!=='string'||typeof q.topic!=='string'||typeof q.explanation!=='string'||!Array.isArray(q.choices)||q.choices.length!==4||!q.choices.every(c=>typeof c==='string'&&c.trim())||new Set(q.choices.map(c=>c.toLocaleLowerCase())).size!==4||!Number.isInteger(q.answer)||q.answer<0||q.answer>3||(q.unit!==undefined&&typeof q.unit!=='string')||(q.sourceItemId!==null&&q.sourceItemId!==undefined&&typeof q.sourceItemId!=='string'))throw Error('אחת השאלות במאגר אינה תקינה.');
+      questionIds.add(q.id);
+    });
     const progress={};
+    const progressIds=new Set([...itemIds,...questionIds,...data.items.filter(i=>i.question?.trim()).map(i=>i.id)]);
     for(const [id,p] of Object.entries(data.progress||{})){
-      if(!itemIds.has(id))continue;
+      if(!progressIds.has(id))continue;
       if(!p || !Number.isInteger(p.attempts) || !Number.isInteger(p.correct) || p.attempts<0 || p.correct<0 || p.correct>p.attempts || typeof p.lastCorrect!=='boolean' || !Number.isFinite(p.lastSeen))throw Error('נתוני ההתקדמות בתרגול אינם תקינים.');
       progress[id]={attempts:p.attempts,correct:p.correct,lastCorrect:p.lastCorrect,lastSeen:p.lastSeen};
     }
-    const normalized = window.addConditionalContent(window.localizeExamples({version:1,courses:data.courses.map(c=>({id:c.id,name:c.name,demo:!!c.demo})),items:data.items.map(i=>({...i,links:[...new Set(i.links)]})),progress,sessions:[],contentPacks:Object.fromEntries(Object.entries(data.contentPacks||{}).filter(([,v])=>Number.isInteger(v)&&v>=0)),selectedCourse:courseIds.has(data.selectedCourse)?data.selectedCourse:data.courses[0].id}));
+    const normalized = window.addConditionalContent(window.localizeExamples({version:1,courses:data.courses.map(c=>({id:c.id,name:c.name,demo:!!c.demo})),items:data.items.map(i=>({...i,links:[...new Set(i.links)]})),questions:(data.questions||[]).map(q=>({...q,choices:[...q.choices]})),progress,sessions:[],contentPacks:Object.fromEntries(Object.entries(data.contentPacks||{}).filter(([,v])=>Number.isInteger(v)&&v>=0)),selectedCourse:courseIds.has(data.selectedCourse)?data.selectedCourse:data.courses[0].id}));
     window.removeRetiredGaussianCards(normalized);
-    return window.addCVContent(normalized);
+    return separateQuestionData(window.addCVContent(normalized));
+  }
+  function separateQuestionData(data){
+    data.questions=Array.isArray(data.questions)?data.questions:[];
+    const sources=new Set(data.questions.map(q=>q.sourceItemId).filter(Boolean));
+    const questionIds=new Set(data.questions.map(q=>q.id));
+    for(const item of data.items){
+      if(item.question?.trim()&&!sources.has(item.id)&&!questionIds.has(item.id)){
+        data.questions.push({id:item.id,course:item.course,title:item.title||'',topic:item.topic||'',prompt:item.question,choices:[...item.choices],answer:item.answer,explanation:item.explanation||'',unit:item.unit||'',sourceItemId:item.id});
+        sources.add(item.id);questionIds.add(item.id);
+      }
+      item.question='';item.choices=['','','',''];item.answer=0;item.explanation='';
+    }
+    return data;
   }
   let retiredCardsRemoved = false;
   let cvPackInstalled = false;
@@ -66,16 +84,18 @@
     state = structuredClone(window.SEED);
     initialWarning = 'לא ניתן לקרוא את הנתונים השמורים. מוצג חומר לדוגמה. אפשר לייבא גיבוי כדי לשחזר את החומרים שלך.';
   }
-  state = window.addCVContent(window.addConditionalContent(state));
+  state = separateQuestionData(window.addCVContent(window.addConditionalContent(state)));
   const defaultUnit = id => id==='computer-vision'?'cv-1':id==='signals'?'conditional-moments':'all';
   let unitFilter=defaultUnit(state.selectedCourse);
   let view=['practice','map','material'].includes(location.hash.slice(1))?location.hash.slice(1):'practice';
-  let mode='mixed',session=null,filter='All',search='',selectedId='',editingId=null,toastTimer;
+  let mode='mixed',session=null,filter='All',search='',selectedId='',editingId=null,questionListOpen=false,showQuestionAnswers=false,editingQuestionId=null,toastTimer;
   const course = () => state.courses.find(c=>c.id===state.selectedCourse) || state.courses[0];
   const courseItems = () => state.items.filter(i=>i.course===course().id);
+  const courseQuestions = () => (state.questions||[]).filter(q=>q.course===course().id);
   const selectedUnit = () => window.signalsUnitFor(unitFilter);
-  const items = () => courseItems().filter(i=>unitFilter==='all'||(course().id==='computer-vision'?(i.unit||'manual')===unitFilter:course().id!=='signals'||(i.unit===selectedUnit()&&(window.SIGNAL_UNITS[unitFilter]||i.topic===unitFilter))));
-  const quizItems = () => items().filter(i=>i.question.trim());
+  const unitMatches = i => unitFilter==='all'||(course().id==='computer-vision'?(i.unit||'manual')===unitFilter:course().id!=='signals'||(i.unit===selectedUnit()&&(window.SIGNAL_UNITS[unitFilter]||i.topic===unitFilter)));
+  const items = () => courseItems().filter(unitMatches);
+  const quizItems = () => courseQuestions().filter(unitMatches);
   const weakItems = () => quizItems().filter(i=>state.progress[i.id] && !state.progress[i.id].lastCorrect);
   const isLearned = i => state.progress[i.id]?.lastCorrect && state.progress[i.id].correct>=2;
   const math = f => f?`<div class="formula"><div class="math">${esc(f)}</div></div>`:'';
@@ -149,12 +169,25 @@
     const cards=quizItems(),learned=cards.filter(isLearned).length,seen=cards.filter(i=>state.progress[i.id]?.attempts).length,percent=cards.length?Math.round(learned/cards.length*100):0;
     return `<section class="card stats-card"><h3>התקדמות</h3><div class="progress-ring" style="--angle:${percent*3.6}deg"><div class="ring-text"><b>${percent}<span style="font-size:15px">%</span></b><small title="לפחות שתי תשובות נכונות, כשהתשובה האחרונה נכונה">שליטה טובה</small></div></div><div class="stat-rows"><div class="stat-row"><span class="dot"></span>שליטה טובה<strong>${learned}</strong></div><div class="stat-row"><span class="dot gold"></span>בתהליך למידה<strong>${seen-learned}</strong></div><div class="stat-row"><span class="dot gray"></span>טרם תורגלו<strong>${cards.length-seen}</strong></div></div></section>`;
   }
-  function practiceView(){return `${heading('תרגול')}<div class="practice-layout"><div class="practice-main"><section class="card" id="session-card">${setupView()}</section>${recentMaterial()}${demoNotice()}</div><aside class="practice-aside">${statsView()}</aside></div>${session?`<div class="practice-overlay" data-overlay-close><section class="practice-modal" id="practice-dialog" role="dialog" aria-modal="true" aria-label="תרגול בקורס ${esc(course().name)}" tabindex="-1"><div class="practice-course-banner"><span class="practice-course-icon" aria-hidden="true">✦</span><div><span>תרגול בקורס</span><strong>${esc(course().name)}</strong></div><span class="practice-session-count">שאלה ${Math.min(session.index+1,session.questions.length)} מתוך ${session.questions.length}</span><button class="practice-close" type="button" data-action="close-session" aria-label="סגירת התרגול">×</button></div>${quizView()}</section></div>`:''}`;}
+  function practiceView(){return `${heading('תרגול')}<div class="practice-layout"><div class="practice-main"><section class="card" id="session-card">${setupView()}</section>${questionListButton()} ${demoNotice()}</div><aside class="practice-aside">${statsView()}</aside></div>${session?`<div class="practice-overlay" data-overlay-close><section class="practice-modal" id="practice-dialog" role="dialog" aria-modal="true" aria-label="תרגול בקורס ${esc(course().name)}" tabindex="-1"><div class="practice-course-banner"><span class="practice-course-icon" aria-hidden="true">✦</span><div><span>תרגול בקורס</span><strong>${esc(course().name)}</strong></div><span class="practice-session-count">שאלה ${Math.min(session.index+1,session.questions.length)} מתוך ${session.questions.length}</span><button class="practice-close" type="button" data-action="close-session" aria-label="סגירת התרגול">×</button></div>${quizView()}</section></div>`:''}${questionListOpen?questionBankView():''}`;}
   function setupView(){
     const count=quizItems().length,weak=weakItems().length;if(mode==='weak'&&!weak)mode='mixed';
-    return `<div class="card-head"><h2>הגדרות תרגול</h2><span class="pill">${count===1?'שאלה אחת זמינה':`${count} שאלות זמינות`}</span></div><div class="session-body">${unitControl()}${count?`<span class="setup-label">סוג תרגול</span><div class="mode-options"><button class="mode-option ${mode==='mixed'?'selected':''}" data-mode="mixed" aria-pressed="${mode==='mixed'}"><span class="radio"></span><span><strong>כל החומר</strong><small>סדר אקראי</small></span></button><button class="mode-option ${mode==='weak'?'selected':''}" data-mode="weak" aria-pressed="${mode==='weak'}" ${weak?'':'disabled'}><span class="radio"></span><span><strong>שאלות שטעיתי בהן</strong><small>${weak?`${weak===1?'שאלה אחת לחזרה':`${weak} שאלות לחזרה`}`:'אין שאלות לחזרה'}</small></span></button></div><div class="session-bottom"><select id="session-length" class="length-select" aria-label="מספר השאלות בתרגול"><option value="5">5 שאלות</option><option value="10">10 שאלות</option><option value="all">כל השאלות</option></select><button class="primary" data-action="start">התחלת תרגול <span>↖</span></button></div>`:`<div class="empty"><p>אין שאלות תרגול בקורס הזה.</p><button class="primary" data-action="add">הוספת חומר ↖</button></div>`}</div>`;
+    return `<div class="card-head"><h2>הגדרות תרגול</h2><span class="pill">${count===1?'שאלה אחת זמינה':`${count} שאלות זמינות`}</span></div><div class="session-body">${unitControl()}${count?`<span class="setup-label">סוג תרגול</span><div class="mode-options"><button class="mode-option ${mode==='mixed'?'selected':''}" data-mode="mixed" aria-pressed="${mode==='mixed'}"><span class="radio"></span><span><strong>כל החומר</strong><small>סדר אקראי</small></span></button><button class="mode-option ${mode==='weak'?'selected':''}" data-mode="weak" aria-pressed="${mode==='weak'}" ${weak?'':'disabled'}><span class="radio"></span><span><strong>שאלות שטעיתי בהן</strong><small>${weak?`${weak===1?'שאלה אחת לחזרה':`${weak} שאלות לחזרה`}`:'אין שאלות לחזרה'}</small></span></button></div><div class="session-bottom"><select id="session-length" class="length-select" aria-label="מספר השאלות בתרגול"><option value="5">5 שאלות</option><option value="10">10 שאלות</option><option value="all">כל השאלות</option></select><button class="primary" data-action="start">התחלת תרגול <span>↖</span></button></div>`:`<div class="empty"><p>אין שאלות בפרק שנבחר. אפשר לבחור פרק אחר או להוסיף שאלה לרשימה.</p><button class="primary" data-action="add-question">הוספת שאלה ↖</button></div>`}</div>`;
   }
-  function recentMaterial(){const list=items().slice(0,3);return `<section class="material-preview"><div class="section-title"><h2>חומרי לימוד</h2><button class="text-link" data-action="all-material">לכל החומרים <span>↖</span></button></div><div class="card">${list.length?list.map(i=>`<div class="preview-row" role="button" tabindex="0" data-open="${esc(i.id)}"><span class="type-icon ${i.type}">${typeSymbol(i.type)}</span><div><h3 dir="auto">${materialText(i.title)}</h3><small>${materialText(i.topic||'ללא נושא')} · ${esc(typeLabel(i.type))}</small></div><span class="row-arrow">↖</span></div>`).join(''):'<div class="empty">אין חומר בקורס הזה.</div>'}</div></section>`;}
+  function questionListButton(){return `<section class="question-bank-entry"><div><h2>מאגר השאלות</h2><p>${courseQuestions().length?courseQuestions().length+' שאלות בקורס':'עדיין אין שאלות בקורס'}</p></div><button class="primary" data-action="question-bank">רשימת שאלות <span>↖</span></button></section>`;}
+  function questionBankView(){
+    const questions=courseQuestions();
+    return `<div class="question-bank-overlay" data-question-bank-overlay><section class="question-bank-modal" role="dialog" aria-modal="true" aria-labelledby="question-bank-title" tabindex="-1">
+      <header class="question-bank-head"><div><span class="eyebrow">תרגול · ${esc(course().name)}</span><h2 id="question-bank-title">${editingQuestionId?'עריכת שאלה':'רשימת שאלות'}</h2></div><button class="practice-close" data-action="close-question-bank" aria-label="סגירה">×</button></header>
+      ${editingQuestionId!==null?questionEditorView():`<div class="question-bank-toolbar"><label class="question-answer-toggle"><input id="show-question-answers" type="checkbox" ${showQuestionAnswers?'checked':''}><span>הצגת התשובות וההסברים</span></label><button class="primary" data-action="add-question">+ הוספת שאלה</button></div><div class="question-bank-list">${questions.length?questions.map((q,index)=>questionBankRow(q,index)).join(''):'<div class="empty"><p>לא נמצאו שאלות במאגר הזה.</p><button class="primary" data-action="add-question">הוספת שאלה</button></div>'}</div>`}</section></div>`;
+  }
+  function questionBankRow(q,index){
+    return `<article class="question-bank-row"><div class="question-bank-row-head"><div><span class="question-bank-index">שאלה ${index+1}</span><span class="pill">${materialText(q.topic||'ללא נושא')}</span></div><div class="question-bank-actions"><button class="quiet" data-edit-question="${esc(q.id)}">עריכה</button><button class="icon-button" data-delete-question="${esc(q.id)}" aria-label="מחיקת שאלה">×</button></div></div><h3 dir="auto">${materialText(q.title||q.prompt)}</h3><p class="question-bank-prompt" dir="auto">${materialText(q.prompt)}</p><ol class="question-bank-choices" dir="rtl">${q.choices.map((choice,k)=>`<li class="${showQuestionAnswers&&k===q.answer?'correct':''}"><span>${'אבגד'[k]}.</span><div dir="auto">${materialText(choice)}</div></li>`).join('')}</ol>${showQuestionAnswers?(`<div class="question-bank-answer"><strong>תשובה נכונה · ${'אבגד'[q.answer]}</strong>${q.explanation?`<p dir="auto">${materialText(q.explanation)}</p>`:''}</div>`):''}</article>`;
+  }
+  function questionEditorView(){
+    const q=state.questions.find(item=>item.id===editingQuestionId)||{title:'',topic:'',prompt:'',choices:['','','',''],answer:0,explanation:'',unit:course().id==='computer-vision'?(unitFilter==='all'?'manual':unitFilter):course().id==='signals'?(window.SIGNAL_UNITS[unitFilter]?unitFilter:'conditional-moments'):''};
+    return `<form id="question-form" class="question-editor"><label>כותרת קצרה (לא חובה)<input name="title" maxlength="140" value="${esc(q.title)}" dir="auto" placeholder="למשל: שאלה על קונבולוציה"></label><label>נושא<input name="topic" maxlength="90" value="${esc(q.topic)}" dir="auto" placeholder="נושא השאלה"></label><label>השאלה<textarea name="prompt" rows="3" required dir="auto">${esc(q.prompt)}</textarea></label><div class="choices-edit">${q.choices.map((choice,k)=>`<label>סעיף ${'אבגד'[k]}<input name="choice${k}" value="${esc(choice)}" maxlength="1000" required dir="auto"></label>`).join('')}</div><label>התשובה הנכונה<select name="answer">${[0,1,2,3].map(k=>`<option value="${k}" ${k===q.answer?'selected':''}>סעיף ${'אבגד'[k]}</option>`).join('')}</select></label><label>הסבר / פתרון<textarea name="explanation" rows="4" dir="auto">${esc(q.explanation)}</textarea></label><div class="modal-actions"><button type="button" class="quiet" data-action="cancel-question-edit">ביטול</button><button type="submit" class="primary">שמירת השאלה</button></div></form>`;
+  }
   function shuffle(arr){const a=[...arr];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
   function startSession(ids){
     let pool=ids?ids.map(id=>state.items.find(i=>i.id===id)).filter(i=>i&&i.question.trim()):(mode==='weak'?weakItems():quizItems());
@@ -167,7 +200,7 @@
   function quizView(){
     if(session.done)return resultView();
     const q=session.questions[session.index],i=q.item,answered=q.chosen!==null,correct=q.chosen===i.answer;
-    return `<div class="card-head"><h2 id="practice-dialog-title"><span data-icon="spark"></span>תרגול</h2><span class="pill">${esc(typeLabel(i.type))}</span></div><div class="session-body"><div class="section-kicker"><span>${esc(typeLabel(i.type))} · ${materialText(i.topic)}</span><span class="question-number">${session.index+1} / ${session.questions.length}</span></div><div class="question-progress"><span style="width:${(session.index+(answered?1:0))/session.questions.length*100}%"></span></div><h2 class="quiz-question" dir="auto">${materialText(i.question)}</h2><div class="answers">${q.choices.map((c,k)=>`<button class="answer-option ${answered&&c.index===i.answer?'correct':''} ${answered&&c.index===q.chosen&&!correct?'wrong':''}" data-answer="${c.index}" ${answered?'disabled':''}><span class="answer-key">${answered&&c.index===i.answer?'✓':answered&&c.index===q.chosen?'×':"אבגד"[k]}</span><span class="quiz-answer-text" dir="auto">${materialText(c.text)}</span></button>`).join('')}</div>${answered?`<div class="feedback ${correct?'':'bad'}" role="status"><strong>${correct?'תשובה נכונה ✓':'תשובה שגויה'}</strong><p dir="auto">${materialText(i.explanation||i.statement)}</p>${!i.explanation?propertyList(i):''}${math(i.formula)}${sourceInfo(i)}<button class="text-link" data-inspect="${esc(i.id)}">לצפייה בקשרים <span>↖</span></button></div>`:''}<div class="quiz-bottom"><button class="quiet" data-action="end-session">סיום התרגול</button>${answered?`<button class="primary" data-action="next">${session.index===session.questions.length-1?'לתוצאות':'לשאלה הבאה'} <span>←</span></button>`:''}</div></div>`;
+    return `<div class="card-head"><h2 id="practice-dialog-title"><span data-icon="spark"></span>תרגול</h2><span class="pill">שאלה</span></div><div class="session-body"><div class="section-kicker"><span>${materialText(i.topic||'ללא נושא')}</span><span class="question-number">${session.index+1} / ${session.questions.length}</span></div><div class="question-progress"><span style="width:${(session.index+(answered?1:0))/session.questions.length*100}%"></span></div><h2 class="quiz-question" dir="auto">${materialText(i.question)}</h2><div class="answers">${q.choices.map((c,k)=>`<button class="answer-option ${answered&&c.index===i.answer?'correct':''} ${answered&&c.index===q.chosen&&!correct?'wrong':''}" data-answer="${c.index}" ${answered?'disabled':''}><span class="answer-key">${answered&&c.index===i.answer?'✓':answered&&c.index===q.chosen?'×':"אבגד"[k]}</span><span class="quiz-answer-text" dir="auto">${materialText(c.text)}</span></button>`).join('')}</div>${answered?`<div class="feedback ${correct?'':'bad'}" role="status"><strong>${correct?'תשובה נכונה ✓':'תשובה שגויה'}</strong><p dir="auto">${materialText(i.explanation||'אין הסבר נוסף לשאלה זו.')}</p>${!i.explanation?propertyList(i):''}${math(i.formula)}${sourceInfo(i)}<button class="text-link" data-inspect="${esc(i.id)}">לצפייה בקשרים <span>↖</span></button></div>`:''}<div class="quiz-bottom"><button class="quiet" data-action="end-session">סיום התרגול</button>${answered?`<button class="primary" data-action="next">${session.index===session.questions.length-1?'לתוצאות':'לשאלה הבאה'} <span>←</span></button>`:''}</div></div>`;
   }
   function chooseAnswer(index){
     if(!session||session.done)return;const q=session.questions[session.index];if(q.chosen!==null)return;
@@ -179,7 +212,7 @@
     return `<div class="card-head"><h2>תוצאות</h2><span class="pill">התרגול הושלם</span></div><div class="session-body"><div class="result-center"><div class="result-score">${correct}<span style="font-size:27px;color:#9eaa91"> / ${answered.length}</span></div><p>נענו: ${answered.length} · ללא מענה: ${session.questions.length-answered.length}</p><div class="result-actions">${missed.length?'<button class="primary" data-action="retry">תרגול השאלות שטעית בהן ↖</button>':''}<button class="${missed.length?'quiet':'primary'}" data-action="reset-session">בחזרה לתרגול ↖</button></div></div><div class="results-list">${answered.map(q=>`<div class="result-row"><span class="${q.chosen===q.item.answer?'correct-text':'wrong-text'}">${q.chosen===q.item.answer?'✓':'×'}</span><span dir="auto">${materialText(q.item.title)}</span><button class="text-link" data-inspect="${esc(q.item.id)}">לפרטים ↖</button></div>`).join('')}</div></div>`;
   }
   function materialView(){return `${heading('החומר שלי')}<div class="toolbar"><div class="search-wrap"><span data-icon="search"></span><input id="material-search" aria-label="חיפוש בחומר" placeholder="חיפוש לפי רעיון, נושא או נוסחה…" value="${esc(search)}"></div><button class="primary" data-action="add">+ הוספת חומר</button></div><div class="filters">${['All','Theorem','Claim','Formula','Definition'].map(t=>`<button class="filter ${filter===t?'active':''}" data-filter="${t}">${({All:'כל החומר',Theorem:'משפטים',Claim:'טענות',Formula:'נוסחאות',Definition:'הגדרות'}[t])}</button>`).join('')}</div><div class="material-grid" id="material-results">${materialResults()}</div>${demoNotice()}`;}
-  function materialResults(){const list=items().filter(i=>(filter==='All'||i.type===filter)&&`${i.title} ${i.topic} ${i.statement} ${(i.propertiesEnabled?i.properties:[])?.join(' ')||''} ${i.formula}`.toLocaleLowerCase().includes(search.toLocaleLowerCase()));return list.length?list.map(i=>`<article class="card material-card"><div class="type-top"><span class="type-badge">${esc(typeLabel(i.type))}</span><span class="pill">${materialText(i.topic||'ללא נושא')}</span></div><h2 dir="auto">${materialText(i.title)}</h2><p class="statement-text" dir="auto">${materialText(i.statement)}</p>${propertyList(i)}${math(i.formula)}${sourceInfo(i)}<div class="card-actions"><small>${i.links.length===1?'קשר אחד':`${i.links.length} קשרים`} · ${i.question?'כולל שאלת תרגול':'ללא שאלת תרגול'}</small><div class="answer-tools"><button class="quiet" data-edit="${esc(i.id)}" aria-label="עריכת ${esc(i.title)}"><span data-icon="edit"></span>עריכה</button><button class="text-link" data-inspect="${esc(i.id)}" aria-label="פרטים על ${esc(i.title)}">↖</button></div></div></article>`).join(''):'<div class="card empty" style="grid-column:1/-1"><p>לא נמצאו חומרים מתאימים.</p><button class="primary" data-action="add">+ הוספת חומר</button></div>';}
+  function materialResults(){const list=items().filter(i=>(filter==='All'||i.type===filter)&&`${i.title} ${i.topic} ${i.statement} ${(i.propertiesEnabled?i.properties:[])?.join(' ')||''} ${i.formula}`.toLocaleLowerCase().includes(search.toLocaleLowerCase()));return list.length?list.map(i=>`<article class="card material-card"><div class="type-top"><span class="type-badge">${esc(typeLabel(i.type))}</span><span class="pill">${materialText(i.topic||'ללא נושא')}</span></div><h2 dir="auto">${materialText(i.title)}</h2><p class="statement-text" dir="auto">${materialText(i.statement)}</p>${propertyList(i)}${math(i.formula)}${sourceInfo(i)}<div class="card-actions"><small>${i.links.length===1?'קשר אחד':`${i.links.length} קשרים`}</small><div class="answer-tools"><button class="quiet" data-edit="${esc(i.id)}" aria-label="עריכת ${esc(i.title)}"><span data-icon="edit"></span>עריכה</button><button class="text-link" data-inspect="${esc(i.id)}" aria-label="פרטים על ${esc(i.title)}">↖</button></div></div></article>`).join(''):'<div class="card empty" style="grid-column:1/-1"><p>לא נמצאו חומרים מתאימים.</p><button class="primary" data-action="add">+ הוספת חומר</button></div>';}
   function graphMarkup(list){
     // Layer prerequisites above the material that builds on them. Cycles remain bounded.
     const depths=new Map(),visiting=new Set();
@@ -222,20 +255,29 @@
   function openEditor(id){
     editingId=id||null;const i=state.items.find(j=>j.id===id)||{title:'',type:'Theorem',topic:course().id==='signals'&&!['all','conditional-moments'].includes(unitFilter)?(window.SIGNAL_UNITS[unitFilter]||unitFilter):'',statement:'',formula:'',question:'',choices:['','','',''],answer:0,explanation:'',links:[]};
     $('#editor-title').textContent=id?'עריכת חומר':'הוספת חומר';$('#form-error').textContent='';
-    $('#editor-fields').innerHTML=`<label>כותרת<input name="title" required maxlength="140" value="${esc(i.title)}" placeholder="למשל: משפט הממד" dir="auto"></label><div class="form-columns"><label>סוג הפריט<select name="type">${['Theorem','Claim','Formula','Definition'].map(t=>`<option value="${t}" ${t===i.type?'selected':''}>${typeLabel(t)}</option>`).join('')}</select></label><label>נושא<input name="topic" maxlength="90" value="${esc(i.topic)}" placeholder="למשל: העתקות לינאריות" dir="auto"></label></div><label>ניסוח ותנאים<textarea name="statement" required rows="3" dir="auto" placeholder="מה אומר המשפט? באילו תנאים הוא מתקיים?">${esc(i.statement)}</textarea><small>אפשר לשלב LaTeX בתוך הטקסט: \\(x^2\\) או $x^2$. לנוסחה בשורה נפרדת: $$x^2$$.</small></label><label class="properties-toggle"><input type="checkbox" id="properties-enabled" name="propertiesEnabled" ${i.propertiesEnabled?'checked':''}>הפריט כולל רשימת תכונות / סעיפים</label><section id="properties-editor" hidden><small class="muted">כל תכונה תוצג כסעיף נפרד. אפשר לשלב LaTeX בכל סעיף; הניסוח למעלה יכול לשמש כהקדמה או להישאר ריק.</small><div id="property-rows">${(i.properties?.length?i.properties:['']).map(propertyRow).join('')}</div><button type="button" class="quiet" data-action="add-property">+ הוספת תכונה</button></section><label>נוסחה <span class="muted">(לא חובה)</span><input name="formula" value="${esc(i.formula)}" placeholder="\\dim V = \\operatorname{rank}(T) + \\dim\\ker(T)" dir="ltr"><small>LaTeX, ללא סימני דולר.</small></label><label>מתבסס על <span class="muted">(לא חובה)</span></label>${prerequisiteFields(i)}<h3 class="form-section">שאלת תרגול (לא חובה)</h3><p class="muted">אפשר לשלב LaTeX בשאלה, באפשרויות ובתשובה המוסברת: $x^2$ או \\(x^2\\); בשורה נפרדת: $x^2$.</p><label>שאלה<textarea name="question" rows="2" dir="auto">${esc(i.question)}</textarea></label><div class="choices-edit">${i.choices.map((c,k)=>`<label>אפשרות ${"אבגד"[k]}<input name="choice${k}" value="${esc(c)}" maxlength="500" dir="auto"></label>`).join('')}</div><label>התשובה הנכונה<select name="answer">${[0,1,2,3].map(k=>`<option value="${k}" ${k===i.answer?'selected':''}>אפשרות ${"אבגד"[k]}</option>`).join('')}</select></label><label>הסבר<textarea name="explanation" rows="2" dir="auto" placeholder="למה זו התשובה הנכונה?">${esc(i.explanation)}</textarea></label>${id?'<button type="button" class="quiet wrong-text" data-action="delete-item">מחיקת הפריט</button>':''}`;
+    $('#editor-fields').innerHTML=`<label>כותרת<input name="title" required maxlength="140" value="${esc(i.title)}" placeholder="למשל: משפט הממד" dir="auto"></label><div class="form-columns"><label>סוג הפריט<select name="type">${['Theorem','Claim','Formula','Definition'].map(t=>`<option value="${t}" ${t===i.type?'selected':''}>${typeLabel(t)}</option>`).join('')}</select></label><label>נושא<input name="topic" maxlength="90" value="${esc(i.topic)}" placeholder="למשל: העתקות לינאריות" dir="auto"></label></div><label>ניסוח ותנאים<textarea name="statement" required rows="3" dir="auto" placeholder="מה אומר המשפט? באילו תנאים הוא מתקיים?">${esc(i.statement)}</textarea><small>אפשר לשלב LaTeX בתוך הטקסט: \\(x^2\\) או $x^2$. לנוסחה בשורה נפרדת: $$x^2$$.</small></label><label class="properties-toggle"><input type="checkbox" id="properties-enabled" name="propertiesEnabled" ${i.propertiesEnabled?'checked':''}>הפריט כולל רשימת תכונות / סעיפים</label><section id="properties-editor" hidden><small class="muted">כל תכונה תוצג כסעיף נפרד. אפשר לשלב LaTeX בכל סעיף; הניסוח למעלה יכול לשמש כהקדמה או להישאר ריק.</small><div id="property-rows">${(i.properties?.length?i.properties:['']).map(propertyRow).join('')}</div><button type="button" class="quiet" data-action="add-property">+ הוספת תכונה</button></section><label>נוסחה <span class="muted">(לא חובה)</span><input name="formula" value="${esc(i.formula)}" placeholder="\\dim V = \\operatorname{rank}(T) + \\dim\\ker(T)" dir="ltr"><small>LaTeX, ללא סימני דולר.</small></label><label>מתבסס על <span class="muted">(לא חובה)</span></label>${prerequisiteFields(i)}${id?'<button type="button" class="quiet wrong-text" data-action="delete-item">מחיקת הפריט</button>':''}`;
     updatePropertyEditor();$('#editor').showModal();
   }
   $('#editor-form').addEventListener('submit',e=>{
-    e.preventDefault();const data=new FormData(e.target),get=k=>String(data.get(k)||'').trim(),choices=[0,1,2,3].map(k=>get(`choice${k}`)),question=get('question');
-    if(question&&choices.some(c=>!c)){$('#form-error').textContent='יש למלא את כל ארבע האפשרויות, או להשאיר את שדה השאלה ריק.';return;}
-    if(question&&new Set(choices.map(c=>c.toLocaleLowerCase())).size!==4){$('#form-error').textContent='יש להזין תשובה שונה בכל אחת מארבע האפשרויות.';return;}
+    e.preventDefault();const data=new FormData(e.target),get=k=>String(data.get(k)||'').trim();
     const propertiesEnabled=data.has('propertiesEnabled'),properties=data.getAll('property').map(p=>String(p).trim()).filter(Boolean);
     if(propertiesEnabled&&!properties.length){$('#form-error').textContent='יש להוסיף לפחות תכונה אחת.';return;}
     if(properties.length>100){$('#form-error').textContent='אפשר להוסיף עד 100 תכונות לפריט.';return;}
     if(!get('statement')&&!propertiesEnabled){$('#form-error').textContent='יש למלא ניסוח או להפעיל רשימת תכונות.';return;}
-    const old=state.items.find(i=>i.id===editingId),item={...(old||{}),...(!old&&course().id==='signals'&&unitFilter!=='all'?{unit:selectedUnit()}:!old&&course().id==='computer-vision'&&window.CV_UNITS[unitFilter]?{unit:unitFilter}:{}),id:editingId||uid(),course:old?.course||course().id,title:get('title'),type:get('type'),topic:get('topic'),statement:get('statement'),propertiesEnabled,properties,formula:get('formula'),question,choices,answer:Number(get('answer')),explanation:get('explanation'),links:data.getAll('links')};
-    if(old){if(old.unit&&['title','statement','formula','propertiesEnabled','properties'].some(k=>JSON.stringify(old[k])!==JSON.stringify(item[k])))item.origin='edited';state.items[state.items.indexOf(old)]=item;const questionChanged=old.question!==item.question||JSON.stringify(old.choices)!==JSON.stringify(choices)||old.answer!==item.answer;if(questionChanged)delete state.progress[item.id];}else state.items.push(item);
-    session=null;save();$('#editor').close();render();toast(old?'החומר עודכן.':'החומר נוסף בהצלחה.');
+    const old=state.items.find(i=>i.id===editingId),item={...(old||{}),...(!old&&course().id==='signals'&&unitFilter!=='all'?{unit:selectedUnit()}:!old&&course().id==='computer-vision'&&window.CV_UNITS[unitFilter]?{unit:unitFilter}:{}),id:editingId||uid(),course:old?.course||course().id,title:get('title'),type:get('type'),topic:get('topic'),statement:get('statement'),propertiesEnabled,properties,formula:get('formula'),question:'',choices:['','','',''],answer:0,explanation:'',links:data.getAll('links')};
+    if(old){if(old.unit&&['title','statement','formula','propertiesEnabled','properties'].some(k=>JSON.stringify(old[k])!==JSON.stringify(item[k])))item.origin='edited';state.items[state.items.indexOf(old)]=item;}else state.items.push(item);
+    save();$('#editor').close();render();toast(old?'החומר עודכן.':'החומר נוסף בהצלחה.');
+  });
+  document.addEventListener('submit',e=>{
+    if(e.target.id!=='question-form')return;
+    e.preventDefault();
+    const form=e.target,data=new FormData(form),get=k=>String(data.get(k)||'').trim(),prompt=get('prompt'),choices=[0,1,2,3].map(k=>get(`choice${k}`));
+    if(!prompt||choices.some(c=>!c)){toast('יש למלא את השאלה ואת ארבעת הסעיפים.');return;}
+    if(new Set(choices.map(c=>c.toLocaleLowerCase())).size!==4){toast('יש להזין סעיף שונה בכל שורה.');return;}
+    const old=state.questions.find(q=>q.id===editingQuestionId),id=old?.id||uid();
+    const question={...(old||{}),id,course:old?.course||course().id,title:get('title'),topic:get('topic'),prompt,choices,answer:Number(get('answer')),explanation:get('explanation'),unit:old?.unit|| (course().id==='computer-vision'?(unitFilter==='all'?'manual':unitFilter):course().id==='signals'?(window.SIGNAL_UNITS[unitFilter]?unitFilter:'conditional-moments'):''),sourceItemId:old?.sourceItemId||null};
+    state.questions=state.questions.filter(q=>q.id!==id);state.questions.push(question);
+    delete state.progress[id];session=null;editingQuestionId=null;questionListOpen=true;save();render();toast(old?'השאלה עודכנה.':'השאלה נוספה למאגר.');
   });
   function exportData(){
     const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`memorizer-${new Date().toISOString().slice(0,10)}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('הגיבוי יוצא בהצלחה. כדאי לשמור אותו במקום בטוח.');
@@ -332,12 +374,15 @@
   $('#course-form').addEventListener('submit',e=>{e.preventDefault();const name=$('#course-name').value.trim();if(!name)return;const id=uid();state.courses.push({id,name,demo:false});state.selectedCourse=id;unitFilter=defaultUnit(id);session=null;selectedId='';filter='All';search='';save();$('#course-dialog').close();$('#course-form').reset();go('material');toast('הקורס החדש נוצר.');});
   document.addEventListener('click',e=>{
     if(e.target.matches('.practice-overlay')){session=null;render();return;}
+    if(e.target.matches('.question-bank-overlay')){questionListOpen=false;editingQuestionId=null;render();return;}
     const b=e.target.closest('button,[data-open]');if(!b)return;
     if(b.matches('.close-dialog')){b.closest('dialog').close();return;}
     if(b.dataset.view){go(b.dataset.view);return;}
     if(b.dataset.mode){mode=b.dataset.mode;render();return;}
     if(b.dataset.answer!==undefined){chooseAnswer(Number(b.dataset.answer));return;}
     if(b.dataset.filter){filter=b.dataset.filter;render();return;}
+    if(b.dataset.editQuestion){editingQuestionId=b.dataset.editQuestion;render();return;}
+    if(b.dataset.deleteQuestion){const id=b.dataset.deleteQuestion;if(confirm('למחוק את השאלה מהמאגר?')){state.questions=state.questions.filter(q=>q.id!==id);delete state.progress[id];save();render();toast('השאלה הוסרה מהמאגר.');}return;}
     if(b.dataset.edit){openEditor(b.dataset.edit);return;}
     if(b.dataset.inspect||b.dataset.open){selectedId=b.dataset.inspect||b.dataset.open;go('map');return;}
     if(b.dataset.node){selectNode(b.dataset.node);return;}
@@ -347,6 +392,10 @@
       case 'remove-property':b.closest('.property-row').remove();if(!$('#property-rows .property-row'))$('#property-rows').innerHTML=propertyRow();updatePropertyEditor();return;
       case 'new-course':$('#course-dialog').showModal();return;
       case 'add':openEditor();return;
+      case 'question-bank':questionListOpen=true;editingQuestionId=null;render();$('#question-bank-title')?.focus?.();return;
+      case 'add-question':questionListOpen=true;editingQuestionId='__new__';render();return;
+      case 'close-question-bank':questionListOpen=false;editingQuestionId=null;render();return;
+      case 'cancel-question-edit':editingQuestionId=null;render();return;
       case 'start':startSession();return;
       case 'open-map':go('map');return;
       case 'all-material':go('material');return;
@@ -360,11 +409,12 @@
   });
   document.addEventListener('keydown',e=>{
     if(e.key==='Escape'&&session){session=null;render();return;}
+    if(e.key==='Escape'&&questionListOpen){if(editingQuestionId!==null){editingQuestionId=null;render();}else{questionListOpen=false;render();}return;}
     if(e.target.closest('[data-open]')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();selectedId=e.target.closest('[data-open]').dataset.open;go('map');return;}
     if($('dialog[open]')||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||view!=='practice'||!session||session.done||e.altKey||e.ctrlKey||e.metaKey)return;
     if(/^[1-4]$/.test(e.key)){const q=session.questions[session.index];chooseAnswer(q.choices[Number(e.key)-1].index);}
   });
-  document.addEventListener('change',e=>{if(e.target.id==='properties-enabled'){updatePropertyEditor();return;}if(e.target.id==='unit-select'){unitFilter=e.target.value;session=null;selectedId='';search='';filter='All';render();return;}if(e.target.id==='course-select'){state.selectedCourse=e.target.value;unitFilter=defaultUnit(state.selectedCourse);session=null;selectedId='';search='';filter='All';save();render();}});
+  document.addEventListener('change',e=>{if(e.target.id==='properties-enabled'){updatePropertyEditor();return;}if(e.target.id==='show-question-answers'){showQuestionAnswers=e.target.checked;render();return;}if(e.target.id==='unit-select'){unitFilter=e.target.value;session=null;selectedId='';search='';filter='All';render();return;}if(e.target.id==='course-select'){state.selectedCourse=e.target.value;unitFilter=defaultUnit(state.selectedCourse);session=null;questionListOpen=false;editingQuestionId=null;selectedId='';search='';filter='All';save();render();}});
   document.addEventListener('input',e=>{if(e.target.id==='material-search'){search=e.target.value;$('#material-results').innerHTML=materialResults();hydrate($('#material-results'));}});
   function openData(){$('#data-error').textContent='';$('#data-dialog').showModal();}
   $('#data-button').addEventListener('click',openData);$('#mobile-data').addEventListener('click',openData);$('#backup-top').addEventListener('click',openData);$('#export-button').addEventListener('click',exportData);
