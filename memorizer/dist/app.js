@@ -45,7 +45,7 @@
       const stages=Array.isArray(q?.steps)?q.steps:[];
       const multiStep=stages.length>0;
       const validStructure=multiStep?(stages.length>=2&&stages.length<=20&&stages.every(validStep)):validChoices(q?.choices,q?.answer);
-      if(!q||typeof q.id!=='string'||questionIds.has(q.id)||!courseIds.has(q.course)||typeof q.prompt!=='string'||!q.prompt.trim()||typeof q.title!=='string'||typeof q.topic!=='string'||typeof q.explanation!=='string'||!validStructure||(q.steps!==undefined&&!Array.isArray(q.steps))||(q.difficulty!==undefined&&!['easy','medium','hard','unrated'].includes(q.difficulty))||(q.unit!==undefined&&typeof q.unit!=='string')||(q.sourceItemId!==null&&q.sourceItemId!==undefined&&typeof q.sourceItemId!=='string'))throw Error('אחת השאלות במאגר אינה תקינה.');
+      if(!q||typeof q.id!=='string'||questionIds.has(q.id)||!courseIds.has(q.course)||typeof q.prompt!=='string'||!q.prompt.trim()||typeof q.title!=='string'||typeof q.topic!=='string'||(multiStep?(q.explanation!==undefined&&typeof q.explanation!=='string'):typeof q.explanation!=='string')||!validStructure||(q.steps!==undefined&&!Array.isArray(q.steps))||(q.difficulty!==undefined&&!['easy','medium','hard','unrated'].includes(q.difficulty))||(q.unit!==undefined&&typeof q.unit!=='string')||(q.sourceItemId!==null&&q.sourceItemId!==undefined&&typeof q.sourceItemId!=='string'))throw Error('אחת השאלות במאגר אינה תקינה.');
       questionIds.add(q.id);
     });
     const progress={};
@@ -55,7 +55,7 @@
       if(!p || !Number.isInteger(p.attempts) || !Number.isInteger(p.correct) || p.attempts<0 || p.correct<0 || p.correct>p.attempts || typeof p.lastCorrect!=='boolean' || !Number.isFinite(p.lastSeen))throw Error('נתוני ההתקדמות בתרגול אינם תקינים.');
       progress[id]={attempts:p.attempts,correct:p.correct,lastCorrect:p.lastCorrect,lastSeen:p.lastSeen};
     }
-    const normalized = window.addConditionalContent(window.localizeExamples({version:1,courses:data.courses.map(c=>({id:c.id,name:c.name,demo:!!c.demo})),items:data.items.map(i=>({...i,links:[...new Set(i.links)]})),questions:(data.questions||[]).map(q=>({...q,difficulty:q.difficulty||'unrated',choices:Array.isArray(q.choices)?[...q.choices]:[],steps:Array.isArray(q.steps)?q.steps.map(step=>({...step,choices:[...step.choices],explanation:step.explanation||''})):undefined})),progress,sessions:[],contentPacks:Object.fromEntries(Object.entries(data.contentPacks||{}).filter(([,v])=>Number.isInteger(v)&&v>=0)),selectedCourse:courseIds.has(data.selectedCourse)?data.selectedCourse:data.courses[0].id}));
+    const normalized = window.addConditionalContent(window.localizeExamples({version:1,courses:data.courses.map(c=>({id:c.id,name:c.name,demo:!!c.demo})),items:data.items.map(i=>({...i,links:[...new Set(i.links)]})),questions:(data.questions||[]).map(q=>{const question={...q,difficulty:q.difficulty||'unrated'};if(Array.isArray(q.steps)&&q.steps.length){delete question.choices;delete question.answer;delete question.explanation;question.steps=q.steps.map(step=>({...step,choices:[...step.choices],explanation:step.explanation||''}));}else question.choices=[...q.choices];return question;}),progress,sessions:[],contentPacks:Object.fromEntries(Object.entries(data.contentPacks||{}).filter(([,v])=>Number.isInteger(v)&&v>=0)),selectedCourse:courseIds.has(data.selectedCourse)?data.selectedCourse:data.courses[0].id}));
     window.removeRetiredGaussianCards(normalized);
     return separateQuestionData(window.addCVContent(normalized));
   }
@@ -329,8 +329,8 @@
       if(new Set(choices.map(choice=>choice.toLocaleLowerCase())).size!==4){toast('יש להזין סעיף שונה בכל שורה.');return;}
     }
     const old=state.questions.find(q=>q.id===editingQuestionId),id=old?.id||uid();
-    const question={...(old||{}),id,course:old?.course||course().id,title:get('title'),topic:get('topic'),prompt,choices:multi?[]:choices,answer:multi?0:Number(get('answer')),difficulty:get('difficulty'),explanation:multi?'':get('explanation'),unit:old?.unit|| (course().id==='computer-vision'?(unitFilter==='all'?'manual':unitFilter):course().id==='signals'?(window.SIGNAL_UNITS[unitFilter]?unitFilter:'conditional-moments'):''),sourceItemId:old?.sourceItemId||null};
-    if(multi)question.steps=steps;else delete question.steps;
+    const question={...(old||{}),id,course:old?.course||course().id,title:get('title'),topic:get('topic'),prompt,difficulty:get('difficulty'),unit:old?.unit|| (course().id==='computer-vision'?(unitFilter==='all'?'manual':unitFilter):course().id==='signals'?(window.SIGNAL_UNITS[unitFilter]?unitFilter:'conditional-moments'):''),sourceItemId:old?.sourceItemId||null};
+    if(multi){question.steps=steps;delete question.choices;delete question.answer;delete question.explanation;}else{question.choices=choices;question.answer=Number(get('answer'));question.explanation=get('explanation');delete question.steps;}
     state.questions=state.questions.filter(q=>q.id!==id);state.questions.push(question);
     delete state.progress[id];session=null;editingQuestionId=null;questionListOpen=true;save();render();toast(old?'השאלה עודכנה.':'השאלה נוספה למאגר.');
   });
